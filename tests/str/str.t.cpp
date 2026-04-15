@@ -1,0 +1,256 @@
+#include "pycpp.h"
+#include <gtest/gtest.h>
+
+using namespace pycpp;
+
+TEST(StrTest, ConstructorsAndCoreAccess) {
+    str empty;
+    str ascii("hello");
+    str unicode("Hello, 世界!");
+    str from_code_points(std::vector<code_point>{'A', 0x4E16, 0x754C});
+
+    EXPECT_EQ(empty.utf8(), "");
+    EXPECT_EQ(ascii.utf8(), "hello");
+    EXPECT_EQ(unicode.length(), 10u);
+    EXPECT_EQ(unicode.char_at(7), 0x4E16u);
+    EXPECT_EQ(from_code_points.utf8(), "A世界");
+    EXPECT_THROW((void)unicode.char_at(99), std::out_of_range);
+    EXPECT_THROW((void)str(std::vector<code_point>{0x110000}), UnicodeError);
+}
+
+TEST(StrTest, OperatorsAndDunders) {
+    str a("abc");
+    str b("abc");
+    str c("abd");
+
+    EXPECT_EQ((a + str("!")).utf8(), "abc!");
+    EXPECT_TRUE(a == b);
+    EXPECT_FALSE(a != b);
+    EXPECT_TRUE(a < c);
+    EXPECT_TRUE(a.__eq__(b));
+    EXPECT_TRUE(a.__lt__(c));
+    EXPECT_EQ(a.__str__(), a);
+    EXPECT_EQ(a.__repr__(), str("\"abc\""));
+    EXPECT_TRUE(a.__bool__());
+    EXPECT_FALSE(str("").__bool__());
+    EXPECT_EQ(a.__hash__(), std::hash<std::string>{}("abc"));
+    EXPECT_EQ(static_cast<std::string>(a), "abc");
+}
+
+TEST(StrTest, SubstringAndSlice) {
+    str s("abcdef");
+
+    EXPECT_EQ(s.substring(1, 4).utf8(), "bcd");
+    EXPECT_EQ(s.substring(4, 99).utf8(), "ef");
+    EXPECT_EQ(s.substring(4, 2).utf8(), "");
+
+    EXPECT_EQ(s.slice(1, 5).utf8(), "bcde");
+    EXPECT_EQ(s.slice(-4, -1).utf8(), "cde");
+    EXPECT_EQ(s.slice(5, -7, -1).utf8(), "fedcba");
+    EXPECT_EQ(s.slice(4, 1, -2).utf8(), "ec");
+    EXPECT_EQ(s.slice(1, 4, -1).utf8(), "");
+    EXPECT_THROW((void)s.slice(0, 5, 0), ValueError);
+}
+
+TEST(StrTest, ReverseAndCaseMethods) {
+    str hello("Hello, 世界!");
+    EXPECT_EQ(hello.reverse().utf8(), "!界世 ,olleH");
+    EXPECT_EQ(hello.upper().utf8(), "HELLO, 世界!");
+    EXPECT_EQ(hello.lower().utf8(), "hello, 世界!");
+    EXPECT_EQ(str("Straße").casefold().utf8(), "strasse");
+    EXPECT_EQ(str("hELLO").capitalize().utf8(), "Hello");
+    EXPECT_EQ(str("hello world").title().utf8(), "Hello World");
+    EXPECT_EQ(str("Hello WORLD!").swapcase().utf8(), "hELLO world!");
+}
+
+TEST(StrTest, FindRfindAndCountRespectBounds) {
+    str s("banana");
+
+    EXPECT_EQ(s.find("ana"), 1u);
+    EXPECT_EQ(s.find("ana", 2), 3u);
+    EXPECT_EQ(s.find("ana", 0, 2), str::npos);
+    EXPECT_EQ(s.find("", 2), 2u);
+    EXPECT_EQ(s.find("longer"), str::npos);
+
+    EXPECT_EQ(s.rfind("ana"), 3u);
+    EXPECT_EQ(s.rfind("ana", 0, 4), 1u);
+    EXPECT_EQ(s.rfind("ana", 4, 6), str::npos);
+    EXPECT_EQ(s.rfind("", 1, 4), 4u);
+    EXPECT_EQ(s.index("ana"), 1u);
+    EXPECT_EQ(s.rindex("ana"), 3u);
+    EXPECT_THROW((void)s.index("xyz"), ValueError);
+    EXPECT_THROW((void)s.rindex("xyz"), ValueError);
+
+    EXPECT_EQ(s.count("an"), 2u);
+    EXPECT_EQ(s.count("ana"), 1u);
+    EXPECT_EQ(s.count("ana", 2), 1u);
+    EXPECT_EQ(s.count("longer"), 0u);
+}
+
+TEST(StrTest, ReplaceSplitAndJoin) {
+    str s("a,b,");
+    EXPECT_EQ(s.replace(",", ";").utf8(), "a;b;");
+    EXPECT_EQ(str("aaaa").replace("aa", "b", 1).utf8(), "baa");
+    EXPECT_EQ(str("hello").replace("", "x").utf8(), "hello");
+
+    auto partitioned = str("key=value").partition("=");
+    ASSERT_EQ(partitioned.size(), 3u);
+    EXPECT_EQ(partitioned[0].utf8(), "key");
+    EXPECT_EQ(partitioned[1].utf8(), "=");
+    EXPECT_EQ(partitioned[2].utf8(), "value");
+
+    auto missing_partition = str("hello").partition(":");
+    ASSERT_EQ(missing_partition.size(), 3u);
+    EXPECT_EQ(missing_partition[0].utf8(), "hello");
+    EXPECT_EQ(missing_partition[1].utf8(), "");
+    EXPECT_EQ(missing_partition[2].utf8(), "");
+
+    auto rpartitioned = str("a:b:c").rpartition(":");
+    ASSERT_EQ(rpartitioned.size(), 3u);
+    EXPECT_EQ(rpartitioned[0].utf8(), "a:b");
+    EXPECT_EQ(rpartitioned[1].utf8(), ":");
+    EXPECT_EQ(rpartitioned[2].utf8(), "c");
+
+    auto missing_rpartition = str("hello").rpartition(":");
+    ASSERT_EQ(missing_rpartition.size(), 3u);
+    EXPECT_EQ(missing_rpartition[0].utf8(), "");
+    EXPECT_EQ(missing_rpartition[1].utf8(), "");
+    EXPECT_EQ(missing_rpartition[2].utf8(), "hello");
+
+    auto explicit_split = s.split(",");
+    ASSERT_EQ(explicit_split.size(), 3u);
+    EXPECT_EQ(explicit_split[0].utf8(), "a");
+    EXPECT_EQ(explicit_split[1].utf8(), "b");
+    EXPECT_EQ(explicit_split[2].utf8(), "");
+
+    auto limited_split = str("a b  c").split(str(), 1);
+    ASSERT_EQ(limited_split.size(), 2u);
+    EXPECT_EQ(limited_split[0].utf8(), "a");
+    EXPECT_EQ(limited_split[1].utf8(), "b  c");
+
+    auto words = str("  a  b c  ").split();
+    ASSERT_EQ(words.size(), 3u);
+    EXPECT_EQ(words[0].utf8(), "a");
+    EXPECT_EQ(words[1].utf8(), "b");
+    EXPECT_EQ(words[2].utf8(), "c");
+
+    auto rwords = str("  a  b c  ").rsplit(str(), 1);
+    ASSERT_EQ(rwords.size(), 2u);
+    EXPECT_EQ(rwords[0].utf8(), "a  b");
+    EXPECT_EQ(rwords[1].utf8(), "c");
+
+    auto explicit_rsplit = str("a,b,c").rsplit(",", 1);
+    ASSERT_EQ(explicit_rsplit.size(), 2u);
+    EXPECT_EQ(explicit_rsplit[0].utf8(), "a,b");
+    EXPECT_EQ(explicit_rsplit[1].utf8(), "c");
+
+    auto lines = str("a\nb\r\nc").splitlines();
+    ASSERT_EQ(lines.size(), 3u);
+    EXPECT_EQ(lines[0].utf8(), "a");
+    EXPECT_EQ(lines[1].utf8(), "b");
+    EXPECT_EQ(lines[2].utf8(), "c");
+
+    auto kept = str("a\nb\r\n").splitlines(true);
+    ASSERT_EQ(kept.size(), 2u);
+    EXPECT_EQ(kept[0].utf8(), "a\n");
+    EXPECT_EQ(kept[1].utf8(), "b\r\n");
+
+    EXPECT_THROW((void)str("abc").partition(""), ValueError);
+    EXPECT_THROW((void)str("abc").rpartition(""), ValueError);
+
+    EXPECT_EQ(str::join({str("a"), str("b"), str("c")}, "-").utf8(), "a-b-c");
+}
+
+TEST(StrTest, FormatAndFormatMap) {
+    const std::unordered_map<std::string, std::string> named_values{
+        {"name", "x"},
+        {"value", "42"}
+    };
+    const std::unordered_map<std::string, int> map_only_positional{{"x", 1}};
+
+    EXPECT_EQ(str("Hello, {}!").format(str("world")).utf8(), "Hello, world!");
+    EXPECT_EQ(str("{0} + {1} = {2}").format(1, 2, 3).utf8(), "1 + 2 = 3");
+    EXPECT_EQ(
+        str("{greeting}, {name}!").format(
+            std::vector<str>{},
+            {{"greeting", str("Hello")}, {"name", str("world")}}
+        ).utf8(),
+        "Hello, world!");
+    EXPECT_EQ(
+        str("{name}: {value}").format_map(named_values).utf8(),
+        "x: 42");
+    EXPECT_EQ(str("{{}}").format().utf8(), "{}");
+
+    EXPECT_THROW((void)str("{").format(), ValueError);
+    EXPECT_THROW((void)str("}").format(), ValueError);
+    EXPECT_THROW((void)str("{1}").format(0), IndexError);
+    EXPECT_THROW((void)str("{missing}").format(), KeyError);
+    EXPECT_THROW((void)str("{} {0}").format(1, 2), ValueError);
+    EXPECT_THROW((void)str("{0} {}").format(1, 2), ValueError);
+    EXPECT_THROW((void)str("{:>5}").format(1), NotImplementedError);
+    EXPECT_THROW((void)str("{}").format_map(map_only_positional), ValueError);
+}
+
+TEST(StrTest, StripAlignmentAndZfill) {
+    EXPECT_EQ(str("  abc  ").strip().utf8(), "abc");
+    EXPECT_EQ(str("xxabcxx").strip("x").utf8(), "abc");
+    EXPECT_EQ(str("  abc").lstrip().utf8(), "abc");
+    EXPECT_EQ(str("abc  ").rstrip().utf8(), "abc");
+
+    EXPECT_EQ(str("abc").center(7, '-').utf8(), "--abc--");
+    EXPECT_EQ(str("abc").ljust(5, '.').utf8(), "abc..");
+    EXPECT_EQ(str("abc").rjust(5, '.').utf8(), "..abc");
+    EXPECT_EQ(str("42").zfill(5).utf8(), "00042");
+    EXPECT_EQ(str("-42").zfill(5).utf8(), "-0042");
+    EXPECT_EQ(str("a\tbc").expandtabs(4).utf8(), "a   bc");
+}
+
+TEST(StrTest, PropertiesMatchPythonLikeSemantics) {
+    EXPECT_TRUE(str("abc").isalpha());
+    EXPECT_FALSE(str("abc1").isalpha());
+    EXPECT_TRUE(str("abc123").isalnum());
+    EXPECT_TRUE(str("123").isdigit());
+    EXPECT_TRUE(str("123").isdecimal());
+    EXPECT_FALSE(str("IV").isdecimal());
+    EXPECT_TRUE(str("123").isnumeric());
+    EXPECT_TRUE(str("abc").isidentifier());
+    EXPECT_TRUE(str("_x2").isidentifier());
+    EXPECT_FALSE(str("2abc").isidentifier());
+    EXPECT_TRUE(str("abc!").islower());
+    EXPECT_FALSE(str("abc!").isupper());
+    EXPECT_TRUE(str("ABC1").isupper());
+    EXPECT_FALSE(str("ABC1").islower());
+    EXPECT_TRUE(str("Hello World").istitle());
+    EXPECT_FALSE(str("Hello world").istitle());
+    EXPECT_TRUE(str(" \t").isspace());
+    EXPECT_TRUE(str("abc").isprintable());
+    EXPECT_FALSE(str("a\n").isprintable());
+}
+
+TEST(StrTest, StartswithEndswithAndTranslate) {
+    str s("Hello, world");
+    EXPECT_TRUE(s.startswith("Hello"));
+    EXPECT_TRUE(s.startswith("lo", 3, 5));
+    EXPECT_FALSE(s.startswith("Hello", 1));
+
+    EXPECT_TRUE(s.endswith("world"));
+    EXPECT_TRUE(s.endswith("lo", 0, 5));
+    EXPECT_FALSE(s.endswith("Hello", 2, 5));
+    EXPECT_EQ(s.removeprefix("Hello").utf8(), ", world");
+    EXPECT_EQ(s.removeprefix("world").utf8(), "Hello, world");
+    EXPECT_EQ(s.removesuffix("world").utf8(), "Hello, ");
+    EXPECT_EQ(s.removesuffix("Hello").utf8(), "Hello, world");
+
+    auto table = str::maketrans({
+        {static_cast<code_point>('H'), code_point('J')},
+        {static_cast<code_point>('o'), std::nullopt}
+    });
+    EXPECT_EQ(s.translate(table).utf8(), "Jell, wrld");
+}
+
+TEST(StrTest, EncodeDecode) {
+    str hello("Hello, 世界!");
+    EXPECT_EQ(hello.encode(), std::string("Hello, 世界!"));
+    EXPECT_THROW((void)hello.encode("utf-16"), UnicodeError);
+    EXPECT_EQ(str::decode("Hello, 世界!").utf8(), "Hello, 世界!");
+}

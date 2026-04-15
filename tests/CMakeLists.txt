@@ -1,0 +1,5 @@
+add_subdirectory(exceptions)
+add_subdirectory(object)
+add_subdirectory(builtins)
+add_subdirectory(collections)
+add_subdirectory(str)
