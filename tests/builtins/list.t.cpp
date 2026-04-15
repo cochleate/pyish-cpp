@@ -31,9 +31,9 @@ TEST(ListTest, MutableSequenceOperations) {
 
     EXPECT_EQ(values.to_string(), "[1, 2, 3, 4, 5, 6]");
 
-    values[0] = AnyObject("start");
-    values.front() = AnyObject(false);
-    values.back() = AnyObject(7);
+    values[0] = "start";
+    values.front() = false;
+    values.back() = 7;
 
     EXPECT_EQ(values.to_string(), "[False, 2, 3, 4, 5, 7]");
 }
@@ -43,7 +43,7 @@ TEST(ListTest, PopRemoveAndClear) {
     EXPECT_EQ(values.pop().as<Int>().to_string(), "2");
     EXPECT_EQ(values.pop(1).as<Int>().to_string(), "2");
 
-    values.remove(AnyObject(3));
+    values.remove(3);
     EXPECT_EQ(values.to_string(), "[1]");
 
     EXPECT_EQ(values.pop().as<Int>().to_string(), "1");
@@ -64,12 +64,12 @@ TEST(ListTest, CopyReverseSortAndInsertMatchPythonStyle) {
     values.reverse();
     EXPECT_EQ(values.to_string(), "[2, 1, 3]");
 
-    values.insert(Int(-10), AnyObject(0));
-    values.insert(Int(99), AnyObject(4));
+    values.insert(Int(-10), 0);
+    values.insert(Int(99), 4);
     EXPECT_EQ(values.to_string(), "[0, 2, 1, 3, 4]");
-    EXPECT_EQ(values.index(AnyObject(3)), 3u);
-    EXPECT_EQ(values.count(AnyObject(2)), 1u);
-    EXPECT_THROW((void)values.index(AnyObject(9)), ValueError);
+    EXPECT_EQ(values.index(3), 3u);
+    EXPECT_EQ(values.count(2), 1u);
+    EXPECT_THROW((void)values.index(9), ValueError);
 }
 
 TEST(ListTest, EqualityOrderingAndConcatenation) {
@@ -102,10 +102,10 @@ TEST(ListTest, GetItemSupportsIndicesAndSlices) {
 TEST(ListTest, SetItemSupportsIndicesAndSlices) {
     List values{0, 1, 2, 3, 4, 5};
 
-    values.__setitem__(Int(1), AnyObject("x"));
-    values.__setitem__(Int(-1), AnyObject(9));
+    values.__setitem__(Int(1), "x");
+    values.__setitem__(Int(-1), 9);
     EXPECT_EQ(values.to_string(), "[0, \"x\", 2, 3, 4, 9]");
-    EXPECT_THROW(values.__setitem__(Int(6), AnyObject(0)), IndexError);
+    EXPECT_THROW(values.__setitem__(Int(6), 0), IndexError);
 
     values.__setitem__(slice(1, 4), List{"a", "b"});
     EXPECT_EQ(values.to_string(), "[0, \"a\", \"b\", 4, 9]");
@@ -134,10 +134,10 @@ TEST(ListTest, DelItemSupportsIndicesAndSlices) {
 TEST(ListTest, SequenceHelpersAndUnhashable) {
     List values{Int(1), Int(2), Int(2), Int(3)};
     EXPECT_EQ(values.length(), 4u);
-    EXPECT_EQ(values.count(AnyObject(Int(2))), 2u);
-    EXPECT_EQ(values.index(AnyObject(Int(2))), 1u);
-    EXPECT_TRUE(values.contains(AnyObject(Int(3))));
-    EXPECT_FALSE(values.contains(AnyObject(Int(9))));
-    EXPECT_THROW((void)values.index(AnyObject(Int(9))), ValueError);
+    EXPECT_EQ(values.count(2), 2u);
+    EXPECT_EQ(values.index(2), 1u);
+    EXPECT_TRUE(values.contains(3));
+    EXPECT_FALSE(values.contains(9));
+    EXPECT_THROW((void)values.index(9), ValueError);
     EXPECT_THROW((void)values.hash(), TypeError);
 }

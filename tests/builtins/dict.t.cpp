@@ -25,7 +25,7 @@ TEST(DictTest, ConstructionLookupAndContainment) {
     EXPECT_EQ(values.at("name").as<str>().utf8(), "rick");
     EXPECT_EQ(values.at("age").as<Int>().to_string(), "42");
     EXPECT_TRUE(values.get("missing").is<NoneType>());
-    EXPECT_EQ(values.get("missing", AnyObject("fallback")).as<str>().utf8(), "fallback");
+    EXPECT_EQ(values.get("missing", "fallback").as<str>().utf8(), "fallback");
     EXPECT_THROW((void)values.at("missing"), KeyError);
 }
 
@@ -39,7 +39,7 @@ TEST(DictTest, SetUpdateEraseAndPop) {
     EXPECT_TRUE(values.erase("age"));
     EXPECT_FALSE(values.erase("age"));
     EXPECT_EQ(values.pop("city").as<str>().utf8(), "Boston");
-    EXPECT_EQ(values.pop("missing", AnyObject("fallback")).as<str>().utf8(), "fallback");
+    EXPECT_EQ(values.pop("missing", "fallback").as<str>().utf8(), "fallback");
     EXPECT_THROW((void)values.pop("missing"), KeyError);
 
     Dict updates{{"lang", "cpp"}, {"name", "rick"}};
@@ -53,8 +53,8 @@ TEST(DictTest, SetUpdateEraseAndPop) {
 TEST(DictTest, SetDefaultCopyAndFromKeys) {
     Dict values{{"name", "rick"}};
 
-    EXPECT_EQ(values.setdefault("name", AnyObject("other")).as<str>().utf8(), "rick");
-    EXPECT_EQ(values.setdefault("lang", AnyObject("cpp")).as<str>().utf8(), "cpp");
+    EXPECT_EQ(values.setdefault("name", "other").as<str>().utf8(), "rick");
+    EXPECT_EQ(values.setdefault("lang", "cpp").as<str>().utf8(), "cpp");
     EXPECT_EQ(values.to_string(), "{\"name\": \"rick\", \"lang\": \"cpp\"}");
 
     Dict copied = values.copy();
@@ -62,10 +62,10 @@ TEST(DictTest, SetDefaultCopyAndFromKeys) {
     EXPECT_EQ(values.at("lang").as<str>().utf8(), "cpp");
     EXPECT_EQ(copied.at("lang").as<str>().utf8(), "c++");
 
-    Dict from_list = Dict::fromkeys(List{"a", "b"}, AnyObject(1));
+    Dict from_list = Dict::fromkeys(List{"a", "b"}, 1);
     EXPECT_EQ(from_list.to_string(), "{\"a\": 1, \"b\": 1}");
 
-    Dict from_tuple = Dict::fromkeys(Tuple{"x", "y"}, AnyObject("v"));
+    Dict from_tuple = Dict::fromkeys(Tuple{"x", "y"}, "v");
     EXPECT_EQ(from_tuple.to_string(), "{\"x\": \"v\", \"y\": \"v\"}");
 }
 
@@ -90,9 +90,9 @@ TEST(DictTest, KeysValuesItemsAndIteration) {
     EXPECT_EQ(keys.to_string(), "dict_keys([\"name\", \"age\"])");
     EXPECT_EQ(vals.to_string(), "dict_values([\"rick\", 42])");
     EXPECT_EQ(items.to_string(), "dict_items([(\"name\", \"rick\"), (\"age\", 42)])");
-    EXPECT_TRUE(keys.contains(AnyObject("name")));
-    EXPECT_TRUE(vals.contains(AnyObject(42)));
-    EXPECT_TRUE(items.contains(AnyObject(Tuple{"name", "rick"})));
+    EXPECT_TRUE(keys.contains("name"));
+    EXPECT_TRUE(vals.contains(42));
+    EXPECT_TRUE(items.contains(Tuple{"name", "rick"}));
     EXPECT_EQ(len(keys).to_string(), "2");
     EXPECT_EQ(len(vals).to_string(), "2");
     EXPECT_EQ(len(items).to_string(), "2");

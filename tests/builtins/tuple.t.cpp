@@ -30,11 +30,11 @@ TEST(TupleTest, SequenceHelpers) {
     EXPECT_EQ(values.length(), 4u);
     EXPECT_EQ(values.front().as<Int>().to_string(), "1");
     EXPECT_EQ(values.back().as<Int>().to_string(), "3");
-    EXPECT_TRUE(values.contains(AnyObject(Int(2))));
-    EXPECT_FALSE(values.contains(AnyObject(Int(9))));
-    EXPECT_EQ(values.count(AnyObject(Int(2))), 2u);
-    EXPECT_EQ(values.index(AnyObject(Int(2))), 1u);
-    EXPECT_THROW((void)values.index(AnyObject(Int(9))), std::out_of_range);
+    EXPECT_TRUE(values.contains(2));
+    EXPECT_FALSE(values.contains(9));
+    EXPECT_EQ(values.count(2), 2u);
+    EXPECT_EQ(values.index(2), 1u);
+    EXPECT_THROW((void)values.index(9), std::out_of_range);
 }
 
 TEST(TupleTest, EqualityAndOrdering) {

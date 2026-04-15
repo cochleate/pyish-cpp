@@ -30,7 +30,7 @@ TEST(SetTest, PopCopyAndEquality) {
     EXPECT_FALSE(left == copy);
 
     AnyObject popped = copy.pop();
-    EXPECT_TRUE(popped == AnyObject(3));
+    EXPECT_EQ(popped.as<Int>().to_string(), "3");
 }
 
 TEST(SetTest, FreezeAndFrozenHash) {
