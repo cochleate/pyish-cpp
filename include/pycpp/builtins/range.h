@@ -21,7 +21,7 @@ public:
     Range(const Int& start, const Int& stop, const Int& step = Int(1));
 
     size_type size() const noexcept { return length_; }
-    const Int& at(size_type index) const;
+    Int at(size_type index) const;  // computed, so returned by value
 
     long long start() const noexcept { return start_; }
     long long stop() const noexcept { return stop_; }
@@ -46,7 +46,6 @@ private:
     long long stop_ = 0;
     long long step_ = 1;
     size_type length_ = 0;
-    mutable Int cache_{0};
 };
 
 } // namespace pycpp

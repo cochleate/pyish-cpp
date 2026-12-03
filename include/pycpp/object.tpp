@@ -15,6 +15,22 @@
 
 namespace pycpp {
 
+namespace detail {
+
+// object<T> is a non-polymorphic CRTP base, so the concrete type behind an object<Base>
+// is Base itself. This resolves at compile time what used to be a dynamic_cast.
+template<typename Target, typename Base>
+const Target* crtp_cast(const object<Base>* p) noexcept {
+    if constexpr (std::is_same_v<Base, Target>) {
+        return static_cast<const Target*>(p);
+    } else {
+        (void)p;
+        return nullptr;
+    }
+}
+
+} // namespace detail
+
 // ——— repr() ———
 template<typename Derived>
 str object<Derived>::repr() const {   
@@ -32,7 +48,7 @@ str object<Derived>::repr() const {
         return str(std::to_string(*static_cast<const Derived*>(this)));
     } else {
         std::ostringstream oss;
-        oss << "<" << detail::get_type_name(typeid(*this))
+        oss << "<" << detail::get_type_name(typeid(Derived))
             << " at " << static_cast<const void*>(this) << ">";
         return str(oss.str());
     }
@@ -90,8 +106,8 @@ std::size_t object<Derived>::hash() const {
 template<typename Derived>
 template<typename T>
 bool object<Derived>::eq(const object<T>& other) const {
-    const NoneType* this_n = dynamic_cast<const NoneType*>(this);
-    const NoneType* other_n = dynamic_cast<const NoneType*>(&other);
+    const NoneType* this_n = detail::crtp_cast<NoneType>(this);
+    const NoneType* other_n = detail::crtp_cast<NoneType>(&other);
 
     if (this_n && other_n) return true;
     if (this_n || other_n) return false;
@@ -101,11 +117,11 @@ bool object<Derived>::eq(const object<T>& other) const {
     }
 
     if constexpr (std::is_same_v<Derived, str>) {
-        const str* other_str = dynamic_cast<const str*>(&other);
+        const str* other_str = detail::crtp_cast<str>(&other);
         if (!other_str) return false;
         return static_cast<const str*>(this)->__eq__(*other_str);
     } else if constexpr (std::is_same_v<T, str>) {
-        const str* this_str = dynamic_cast<const str*>(this);
+        const str* this_str = detail::crtp_cast<str>(this);
         if (!this_str) return false;
         return this_str->__eq__(*static_cast<const str*>(&other));
     }
@@ -123,33 +139,33 @@ bool object<Derived>::ne(const object<T>& other) const {
 template<typename Derived>
 template<typename T>
 bool object<Derived>::lt(const object<T>& other) const {
-    const NoneType* n = dynamic_cast<const NoneType*>(&other);
+    const NoneType* n = detail::crtp_cast<NoneType>(&other);
     if (n) {
         throw std::runtime_error(
             std::string("'<' not supported between instances of '") +
-            detail::get_type_name(typeid(*this)) + "' and 'NoneType'");
+            detail::get_type_name(typeid(Derived)) + "' and 'NoneType'");
     }
 
     if constexpr (std::is_same_v<Derived, NoneType>) {
         throw std::runtime_error(
             std::string("'<' not supported between instances of 'NoneType' and '") +
-            detail::get_type_name(typeid(other)) + "'");
+            detail::get_type_name(typeid(T)) + "'");
     }
 
     if constexpr (std::is_same_v<Derived, str>) {
-        const str* other_str = dynamic_cast<const str*>(&other);
+        const str* other_str = detail::crtp_cast<str>(&other);
         if (!other_str) {
             throw std::runtime_error(
                 std::string("'<' not supported between instances of 'str' and '") +
-                detail::get_type_name(typeid(other)) + "'");
+                detail::get_type_name(typeid(T)) + "'");
         }
         return static_cast<const str*>(this)->__lt__(*other_str);
     } else if constexpr (std::is_same_v<T, str>) {
-        const str* this_str = dynamic_cast<const str*>(this);
+        const str* this_str = detail::crtp_cast<str>(this);
         if (!this_str) {
             throw std::runtime_error(
                 std::string("'<' not supported between instances of '") +
-                detail::get_type_name(typeid(*this)) + "' and 'str'");
+                detail::get_type_name(typeid(Derived)) + "' and 'str'");
         }
         return this_str->__lt__(*static_cast<const str*>(&other));
     }
@@ -160,41 +176,41 @@ bool object<Derived>::lt(const object<T>& other) const {
 
     throw std::runtime_error(
         std::string("'<' not supported between instances of '") +
-        detail::get_type_name(typeid(*this)) + "' and '" +
-        detail::get_type_name(typeid(other)) + "'");
+        detail::get_type_name(typeid(Derived)) + "' and '" +
+        detail::get_type_name(typeid(T)) + "'");
 }
 
 // ——— le() ———
 template<typename Derived>
 template<typename T>
 bool object<Derived>::le(const object<T>& other) const {
-    const NoneType* n = dynamic_cast<const NoneType*>(&other);
+    const NoneType* n = detail::crtp_cast<NoneType>(&other);
     if (n) {
         throw std::runtime_error(
             std::string("'<=' not supported between instances of '") +
-            detail::get_type_name(typeid(*this)) + "' and 'NoneType'");
+            detail::get_type_name(typeid(Derived)) + "' and 'NoneType'");
     }
 
     if constexpr (std::is_same_v<Derived, NoneType>) {
         throw std::runtime_error(
             std::string("'<=' not supported between instances of 'NoneType' and '") +
-            detail::get_type_name(typeid(other)) + "'");
+            detail::get_type_name(typeid(T)) + "'");
     }
 
     if constexpr (std::is_same_v<Derived, str>) {
-        const str* other_str = dynamic_cast<const str*>(&other);
+        const str* other_str = detail::crtp_cast<str>(&other);
         if (!other_str) {
             throw std::runtime_error(
                 std::string("'<=' not supported between instances of 'str' and '") +
-                detail::get_type_name(typeid(other)) + "'");
+                detail::get_type_name(typeid(T)) + "'");
         }
         return static_cast<const str*>(this)->__le__(*other_str);
     } else if constexpr (std::is_same_v<T, str>) {
-        const str* this_str = dynamic_cast<const str*>(this);
+        const str* this_str = detail::crtp_cast<str>(this);
         if (!this_str) {
             throw std::runtime_error(
                 std::string("'<=' not supported between instances of '") +
-                detail::get_type_name(typeid(*this)) + "' and 'str'");
+                detail::get_type_name(typeid(Derived)) + "' and 'str'");
         }
         return this_str->__le__(*static_cast<const str*>(&other));
     }
@@ -205,41 +221,41 @@ bool object<Derived>::le(const object<T>& other) const {
 
     throw std::runtime_error(
         std::string("'<=' not supported between instances of '") +
-        detail::get_type_name(typeid(*this)) + "' and '" +
-        detail::get_type_name(typeid(other)) + "'");
+        detail::get_type_name(typeid(Derived)) + "' and '" +
+        detail::get_type_name(typeid(T)) + "'");
 }
 
 // ——— gt() ———
 template<typename Derived>
 template<typename T>
 bool object<Derived>::gt(const object<T>& other) const {
-    const NoneType* n = dynamic_cast<const NoneType*>(&other);
+    const NoneType* n = detail::crtp_cast<NoneType>(&other);
     if (n) {
         throw std::runtime_error(
             std::string("'>' not supported between instances of '") +
-            detail::get_type_name(typeid(*this)) + "' and 'NoneType'");
+            detail::get_type_name(typeid(Derived)) + "' and 'NoneType'");
     }
 
     if constexpr (std::is_same_v<Derived, NoneType>) {
         throw std::runtime_error(
             std::string("'>' not supported between instances of 'NoneType' and '") +
-            detail::get_type_name(typeid(other)) + "'");
+            detail::get_type_name(typeid(T)) + "'");
     }
 
     if constexpr (std::is_same_v<Derived, str>) {
-        const str* other_str = dynamic_cast<const str*>(&other);
+        const str* other_str = detail::crtp_cast<str>(&other);
         if (!other_str) {
             throw std::runtime_error(
                 std::string("'>' not supported between instances of 'str' and '") +
-                detail::get_type_name(typeid(other)) + "'");
+                detail::get_type_name(typeid(T)) + "'");
         }
         return static_cast<const str*>(this)->__gt__(*other_str);
     } else if constexpr (std::is_same_v<T, str>) {
-        const str* this_str = dynamic_cast<const str*>(this);
+        const str* this_str = detail::crtp_cast<str>(this);
         if (!this_str) {
             throw std::runtime_error(
                 std::string("'>' not supported between instances of '") +
-                detail::get_type_name(typeid(*this)) + "' and 'str'");
+                detail::get_type_name(typeid(Derived)) + "' and 'str'");
         }
         return this_str->__gt__(*static_cast<const str*>(&other));
     }
@@ -250,41 +266,41 @@ bool object<Derived>::gt(const object<T>& other) const {
 
     throw std::runtime_error(
         std::string("'>' not supported between instances of '") +
-        detail::get_type_name(typeid(*this)) + "' and '" +
-        detail::get_type_name(typeid(other)) + "'");
+        detail::get_type_name(typeid(Derived)) + "' and '" +
+        detail::get_type_name(typeid(T)) + "'");
 }
 
 // ——— ge() ———
 template<typename Derived>
 template<typename T>
 bool object<Derived>::ge(const object<T>& other) const {
-    const NoneType* n = dynamic_cast<const NoneType*>(&other);
+    const NoneType* n = detail::crtp_cast<NoneType>(&other);
     if (n) {
         throw std::runtime_error(
             std::string("'>=' not supported between instances of '") +
-            detail::get_type_name(typeid(*this)) + "' and 'NoneType'");
+            detail::get_type_name(typeid(Derived)) + "' and 'NoneType'");
     }
 
     if constexpr (std::is_same_v<Derived, NoneType>) {
         throw std::runtime_error(
             std::string("'>=' not supported between instances of 'NoneType' and '") +
-            detail::get_type_name(typeid(other)) + "'");
+            detail::get_type_name(typeid(T)) + "'");
     }
 
     if constexpr (std::is_same_v<Derived, str>) {
-        const str* other_str = dynamic_cast<const str*>(&other);
+        const str* other_str = detail::crtp_cast<str>(&other);
         if (!other_str) {
             throw std::runtime_error(
                 std::string("'>=' not supported between instances of 'str' and '") +
-                detail::get_type_name(typeid(other)) + "'");
+                detail::get_type_name(typeid(T)) + "'");
         }
         return static_cast<const str*>(this)->__ge__(*other_str);
     } else if constexpr (std::is_same_v<T, str>) {
-        const str* this_str = dynamic_cast<const str*>(this);
+        const str* this_str = detail::crtp_cast<str>(this);
         if (!this_str) {
             throw std::runtime_error(
                 std::string("'>=' not supported between instances of '") +
-                detail::get_type_name(typeid(*this)) + "' and 'str'");
+                detail::get_type_name(typeid(Derived)) + "' and 'str'");
         }
         return this_str->__ge__(*static_cast<const str*>(&other));
     }
@@ -295,8 +311,8 @@ bool object<Derived>::ge(const object<T>& other) const {
 
     throw std::runtime_error(
         std::string("'>=' not supported between instances of '") +
-        detail::get_type_name(typeid(*this)) + "' and '" +
-        detail::get_type_name(typeid(other)) + "'");
+        detail::get_type_name(typeid(Derived)) + "' and '" +
+        detail::get_type_name(typeid(T)) + "'");
 }
 
 // ——— is() and is_not() ———

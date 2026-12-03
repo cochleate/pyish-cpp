@@ -221,22 +221,23 @@ inline Int::div_by_digit_(const std::vector<Int::Digit>& a, const Int::Digit &b)
 
 std::pair<std::vector<Int::Digit>, std::vector<Int::Digit>>
 inline Int::div_binary_(const std::vector<Int::Digit>& a, const std::vector<Int::Digit>& b) {
-    std::vector<Int::Digit> quotient(a.size() + 1, 0);  // overestimate size
-    std::vector<Int::Digit> remainder = a;
+    // Binary long division: bring down one bit of the dividend at a time, from the top.
+    std::vector<Int::Digit> quotient(a.size(), 0);
+    std::vector<Int::Digit> remainder{0};
 
-    // Start from the highest bit
-    for (int bit = (int)a.size() * DIGIT_BITS - 1; bit >= 0; --bit) {
-        // Shift remainder left by 1
+    for (long long bit = static_cast<long long>(a.size()) * DIGIT_BITS - 1; bit >= 0; --bit) {
         shift_left(remainder, 1);
+        const Int::Digit next = (a[static_cast<size_t>(bit) / DIGIT_BITS] >> (bit % DIGIT_BITS)) & 1u;
+        remainder[0] |= next;
+        normalize(remainder);
 
-        // If remainder >= b, subtract and set bit in quotient
         if (!lt_(remainder, b)) {
             remainder = sub_unsigned_(remainder, b);
-            set_bit(quotient, bit);
+            set_bit(quotient, static_cast<size_t>(bit));
         }
     }
 
-    normalize(quotient);  // remove leading zeros
+    normalize(quotient);
     normalize(remainder);
     return {quotient, remainder};
 }
@@ -293,11 +294,21 @@ inline void Int::normalize_() {
         return;
     }
 
-    if (big_->size() == 1) {
-        small_value_ = static_cast<int64_t>((*big_)[0]) * sign_;
-        is_small_ = true;
-        big_.reset();
-        sign_ = 1;
+    // Use the small representation whenever the value fits, so every value has exactly
+    // one representation (equal values must hash equally).
+    if (big_->size() <= 2) {
+        const uint64_t magnitude = big_->size() == 2
+            ? (static_cast<uint64_t>((*big_)[1]) << DIGIT_BITS) | (*big_)[0]
+            : (*big_)[0];
+        const bool fits = sign_ < 0
+            ? magnitude <= static_cast<uint64_t>(MAX_SMALL) + 1   // MIN_SMALL == -(MAX_SMALL + 1)
+            : magnitude <= static_cast<uint64_t>(MAX_SMALL);
+        if (fits) {
+            small_value_ = sign_ < 0 ? -static_cast<int64_t>(magnitude) : static_cast<int64_t>(magnitude);
+            is_small_ = true;
+            big_.reset();
+            sign_ = 1;
+        }
     }
 }
 
@@ -542,15 +553,16 @@ inline std::optional<Int> Int::__floordiv__(const Int& other) const {
 
     // Python-style floor division: 
     // If remainder nonzero and signs differ, subtract 1 from quotient
-    if (!r.empty() && sign1 < 0 != sign2 < 0) {
+    const bool remainder_nonzero = std::any_of(r.begin(), r.end(), [](Digit d) { return d != 0; });
+    if (remainder_nonzero && (sign1 < 0) != (sign2 < 0)) {
         // Increment quotient by 1 (in magnitude)
-        int carry = 1;
+        uint64_t carry = 1;
         for (auto& digit : q) {
-            uint64_t sum = digit + carry;
+            const uint64_t sum = static_cast<uint64_t>(digit) + carry;
             digit = static_cast<Digit>(sum & 0xFFFFFFFF);
-            carry = static_cast<int>(sum >> 32);
+            carry = sum >> 32;
         }
-        if (carry) q.push_back(carry);
+        if (carry) q.push_back(static_cast<Digit>(carry));
     }
 
     return Int{sign < 0 ? -1 : 1, q};

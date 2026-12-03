@@ -141,3 +141,23 @@ TEST(ListTest, SequenceHelpersAndUnhashable) {
     EXPECT_THROW((void)values.index(9), ValueError);
     EXPECT_THROW((void)values.hash(), TypeError);
 }
+
+TEST(ListTest, EmptyBackwardSliceAssignAndDeleteMatchPython) {
+    List deleted{0, 1, 2, 3, 4};
+    deleted.__delitem__(Slice(3, 1, std::nullopt));  // del l[3:1]: no-op
+    EXPECT_EQ(deleted.to_string(), "[0, 1, 2, 3, 4]");
+
+    List assigned{0, 1, 2, 3, 4};
+    assigned.__setitem__(Slice(3, 1, std::nullopt), List{9});  // l[3:1] = [9]: insert at 3
+    EXPECT_EQ(assigned.to_string(), "[0, 1, 2, 9, 3, 4]");
+}
+
+TEST(ListTest, NegativeStepSliceDeleteMatchesPython) {
+    List all{0, 1, 2, 3, 4};
+    all.__delitem__(Slice(std::nullopt, std::nullopt, -1));  // del l[::-1]
+    EXPECT_EQ(all.to_string(), "[]");
+
+    List stepped{0, 1, 2, 3, 4};
+    stepped.__delitem__(Slice(4, 0, -2));  // del l[4:0:-2]
+    EXPECT_EQ(stepped.to_string(), "[0, 1, 3]");
+}

@@ -15,9 +15,12 @@ public:
     ObjectKey(const Int& value);
     ObjectKey(const Float& value);
     ObjectKey(const str& value);
+    ObjectKey(str&& value);
     ObjectKey(bool value);
     ObjectKey(const char* value);
+    ObjectKey(const char* value, std::size_t length);
     ObjectKey(const std::string& value);
+    ObjectKey(std::string&& value);
     ObjectKey(std::string_view value);
 
     template<typename T,

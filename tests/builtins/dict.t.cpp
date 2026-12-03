@@ -1,5 +1,7 @@
 #include "pycpp.h"
 #include <gtest/gtest.h>
+#include <algorithm>
+#include <cstdint>
 
 using namespace pycpp;
 
@@ -128,4 +130,103 @@ TEST(DictTest, UnhashableKeysAreRejected) {
 
     Dict values;
     EXPECT_THROW(values.set(List{1, 2}, "bad"), TypeError);
+}
+
+namespace {
+
+// Reference model: insertion-ordered list of (key, value) pairs with linear lookup.
+using RefDict = std::vector<std::pair<long long, long long>>;
+
+void expect_matches(const Dict& dict, const RefDict& ref) {
+    ASSERT_EQ(dict.size(), ref.size());
+    for (std::size_t i = 0; i < ref.size(); ++i) {
+        EXPECT_EQ(dict.key_at(i).value().as<Int>().to_int64(), ref[i].first);
+        EXPECT_EQ(dict.value_at(i).as<Int>().to_int64(), ref[i].second);
+        EXPECT_EQ(dict.at(ref[i].first).as<Int>().to_int64(), ref[i].second);
+    }
+}
+
+} // namespace
+
+TEST(DictTest, RandomOperationsMatchReferenceAcrossIndexSizes) {
+    // Keys repeat (small key space) and are multiples of 4096 so their hashes share low
+    // bits and probe sequences overlap, exercising O(1) removal of the last entry. Dicts grow and
+    // shrink across the point where the hash table is built and dropped.
+    std::uint64_t state = 0x9E3779B97F4A7C15ULL;
+    auto next = [&](std::uint64_t bound) {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        return static_cast<long long>(state % bound);
+    };
+
+    for (int round = 0; round < 20; ++round) {
+        Dict dict;
+        RefDict ref;
+        const long long key_space = 4 + round * 8;
+        for (int step = 0; step < 600; ++step) {
+            const long long key = next(key_space) * 4096;
+            auto it = std::find_if(ref.begin(), ref.end(), [&](const auto& kv) { return kv.first == key; });
+            switch (next(7)) {
+                case 0:
+                case 1:
+                case 5: {
+                    const long long value = next(1000);
+                    dict.set(key, value);
+                    if (it != ref.end()) {
+                        it->second = value;
+                    } else {
+                        ref.emplace_back(key, value);
+                    }
+                    break;
+                }
+                case 2: {
+                    EXPECT_EQ(dict.erase(key), it != ref.end());
+                    if (it != ref.end()) {
+                        ref.erase(it);
+                    }
+                    break;
+                }
+                case 3: {
+                    if (ref.empty()) {
+                        EXPECT_THROW(dict.popitem(), KeyError);
+                    } else {
+                        Tuple item = dict.popitem();
+                        EXPECT_EQ(item.at(0).as<Int>().to_int64(), ref.back().first);
+                        EXPECT_EQ(item.at(1).as<Int>().to_int64(), ref.back().second);
+                        ref.pop_back();
+                    }
+                    break;
+                }
+                case 4: {
+                    const AnyObject popped = dict.pop(key, -1);
+                    EXPECT_EQ(popped.as<Int>().to_int64(), it != ref.end() ? it->second : -1);
+                    if (it != ref.end()) {
+                        ref.erase(it);
+                    }
+                    break;
+                }
+                default:
+                    EXPECT_EQ(dict.contains(key), it != ref.end());
+                    break;
+            }
+        }
+        expect_matches(dict, ref);
+        expect_matches(dict.copy(), ref);
+    }
+}
+
+TEST(DictTest, LazyIndexBuildsOnFirstLookup) {
+    std::vector<Dict::storage_item> entries;
+    for (int i = 0; i < 100; ++i) {
+        entries.emplace_back(ObjectKey(str("k" + std::to_string(i))), AnyObject(i));
+    }
+    Dict dict(std::move(entries), Dict::IndexMode::Lazy);
+    EXPECT_EQ(dict.size(), 100u);
+    for (int i = 0; i < 100; ++i) {
+        EXPECT_EQ(dict.at(str("k" + std::to_string(i))).as<Int>().to_int64(), i);
+    }
+    EXPECT_FALSE(dict.contains("k100"));
+    dict.set("k100", 100);
+    EXPECT_EQ(dict.at("k100").as<Int>().to_int64(), 100);
 }

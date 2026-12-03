@@ -3,6 +3,7 @@
 #define PYCPP_STR_H
 
 #include "pycpp/exceptions.h"
+#include "pycpp/detail/box.h"
 #include <string>
 #include <vector>
 #include <optional>
@@ -26,6 +27,7 @@ public:
 
     // For literal strings: use std::string_view (no copies, no null checks)
     str(std::string_view utf8_str);
+    str(const char* utf8_str, std::size_t length);
 
     // For explicit char* (if you really need it) — explicit to avoid accidents
     str(const char* utf8_str);
@@ -42,6 +44,7 @@ public:
 
     // Core interface
     std::string utf8() const;
+    const std::string& utf8_ref() const noexcept { return utf8_data_; }
     std::size_t length() const;
     code_point char_at(std::size_t index) const;
     explicit operator std::string() const;
@@ -147,7 +150,7 @@ public:
 
 private:
     std::string utf8_data_;
-    mutable std::vector<code_point> cached_code_points;
+    mutable detail::cache_box<std::vector<code_point>> cached_code_points;
 
     const std::vector<code_point>& get_code_points() const;
 };

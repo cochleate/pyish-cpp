@@ -20,14 +20,23 @@ inline ObjectKey::ObjectKey(const Float& value)
 inline ObjectKey::ObjectKey(const str& value)
     : ObjectKey(AnyObject(value)) {}
 
+inline ObjectKey::ObjectKey(str&& value)
+    : ObjectKey(AnyObject(std::move(value))) {}
+
 inline ObjectKey::ObjectKey(bool value)
     : ObjectKey(AnyObject(value)) {}
 
 inline ObjectKey::ObjectKey(const char* value)
     : ObjectKey(AnyObject(value)) {}
 
+inline ObjectKey::ObjectKey(const char* value, std::size_t length)
+    : ObjectKey(AnyObject(value, length)) {}
+
 inline ObjectKey::ObjectKey(const std::string& value)
     : ObjectKey(AnyObject(value)) {}
+
+inline ObjectKey::ObjectKey(std::string&& value)
+    : ObjectKey(AnyObject(str(std::move(value)))) {}
 
 inline ObjectKey::ObjectKey(std::string_view value)
     : ObjectKey(AnyObject(value)) {}

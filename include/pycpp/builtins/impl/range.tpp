@@ -39,12 +39,11 @@ inline Int Range::value_at_(size_type index) const {
     return Int(start_ + static_cast<long long>(index) * step_);
 }
 
-inline const Int& Range::at(size_type index) const {
+inline Int Range::at(size_type index) const {
     if (index >= length_) {
         throw IndexError("range object index out of range");
     }
-    cache_ = value_at_(index);
-    return cache_;
+    return value_at_(index);
 }
 
 inline bool Range::contains_value(long long value) const noexcept {

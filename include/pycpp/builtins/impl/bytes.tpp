@@ -1,5 +1,7 @@
 #include "pycpp/builtins/bytes.h"
 #include "pycpp/exceptions.h"
+#include <algorithm>
+#include <functional>
 #include <sstream>
 
 namespace pycpp {
@@ -186,8 +188,9 @@ inline void ByteArray::__setitem__(const Int& index, const Int& value) {
 inline void ByteArray::__setitem__(const Slice& slice, const Bytes& value) {
     const auto [start, stop, step] = slice.indices(static_cast<long long>(bytes_.size()));
     if (step == 1) {
+        // An empty "backwards" slice like [3:1] still marks the insertion point at start.
         bytes_.erase(bytes_.begin() + static_cast<std::ptrdiff_t>(start),
-            bytes_.begin() + static_cast<std::ptrdiff_t>(stop));
+            bytes_.begin() + static_cast<std::ptrdiff_t>(std::max(start, stop)));
         bytes_.insert(bytes_.begin() + static_cast<std::ptrdiff_t>(start),
             value.data().begin(), value.data().end());
         return;
@@ -215,8 +218,10 @@ inline void ByteArray::__delitem__(const Int& index) {
 inline void ByteArray::__delitem__(const Slice& slice) {
     const auto [start, stop, step] = slice.indices(static_cast<long long>(bytes_.size()));
     if (step == 1) {
-        bytes_.erase(bytes_.begin() + static_cast<std::ptrdiff_t>(start),
-            bytes_.begin() + static_cast<std::ptrdiff_t>(stop));
+        if (stop > start) {
+            bytes_.erase(bytes_.begin() + static_cast<std::ptrdiff_t>(start),
+                bytes_.begin() + static_cast<std::ptrdiff_t>(stop));
+        }
         return;
     }
     std::vector<size_type> indices;
@@ -225,8 +230,10 @@ inline void ByteArray::__delitem__(const Slice& slice) {
     } else {
         for (long long i = start; i > stop; i += step) indices.push_back(static_cast<size_type>(i));
     }
-    for (auto it = indices.rbegin(); it != indices.rend(); ++it) {
-        bytes_.erase(bytes_.begin() + static_cast<std::ptrdiff_t>(*it));
+    // Erase from the highest index down so earlier erasures don't shift later targets.
+    std::sort(indices.begin(), indices.end(), std::greater<size_type>());
+    for (size_type index : indices) {
+        bytes_.erase(bytes_.begin() + static_cast<std::ptrdiff_t>(index));
     }
 }
 

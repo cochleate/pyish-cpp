@@ -1,6 +1,7 @@
 #include "pycpp/builtins/list.h"
 #include "pycpp/exceptions.h"
 #include <algorithm>
+#include <functional>
 #include <sstream>
 
 namespace pycpp {
@@ -158,8 +159,9 @@ inline void List::__setitem__(const Slice& slice, const List& values) {
     const auto [start, stop, step] = slice.indices(static_cast<long long>(items_.size()));
 
     if (step == 1) {
+        // An empty "backwards" slice like [3:1] still marks the insertion point at start.
         const size_type erase_begin = static_cast<size_type>(start);
-        const size_type erase_end = static_cast<size_type>(stop);
+        const size_type erase_end = static_cast<size_type>(std::max(start, stop));
         items_.erase(items_.begin() + static_cast<std::ptrdiff_t>(erase_begin),
             items_.begin() + static_cast<std::ptrdiff_t>(erase_end));
         items_.insert(items_.begin() + static_cast<std::ptrdiff_t>(erase_begin),
@@ -205,9 +207,11 @@ inline void List::__delitem__(const Slice& slice) {
     const auto [start, stop, step] = slice.indices(static_cast<long long>(items_.size()));
 
     if (step == 1) {
-        items_.erase(
-            items_.begin() + static_cast<std::ptrdiff_t>(start),
-            items_.begin() + static_cast<std::ptrdiff_t>(stop));
+        if (stop > start) {
+            items_.erase(
+                items_.begin() + static_cast<std::ptrdiff_t>(start),
+                items_.begin() + static_cast<std::ptrdiff_t>(stop));
+        }
         return;
     }
 
@@ -222,8 +226,10 @@ inline void List::__delitem__(const Slice& slice) {
         }
     }
 
-    for (auto it = indices.rbegin(); it != indices.rend(); ++it) {
-        erase(*it);
+    // Erase from the highest index down so earlier erasures don't shift later targets.
+    std::sort(indices.begin(), indices.end(), std::greater<size_type>());
+    for (size_type index : indices) {
+        erase(index);
     }
 }
 

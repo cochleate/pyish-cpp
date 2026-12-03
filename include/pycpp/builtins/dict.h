@@ -9,7 +9,6 @@
 #include <cstddef>
 #include <initializer_list>
 #include <string>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -24,9 +23,16 @@ class Dict : public object<Dict> {
 public:
     using size_type = std::size_t;
     using item_type = std::pair<AnyObject, AnyObject>;
+    using storage_item = std::pair<ObjectKey, AnyObject>;
+    enum class IndexMode {
+        Build,
+        Lazy,
+    };
 
     Dict() = default;
     Dict(std::initializer_list<item_type> items);
+    explicit Dict(std::vector<storage_item> items);
+    Dict(std::vector<storage_item> items, IndexMode mode);
 
     static Dict fromkeys(const List& keys, AnyObject value = AnyObject(None));
     static Dict fromkeys(const Tuple& keys, AnyObject value = AnyObject(None));
@@ -36,7 +42,7 @@ public:
 
     template<typename K>
     bool contains(K&& key) const {
-        return index_.find(ObjectKey(std::forward<K>(key))) != index_.end();
+        return find_position(ObjectKey(std::forward<K>(key))) != not_found_;
     }
 
     template<typename K>
@@ -61,11 +67,12 @@ public:
 
     template<typename K>
     AnyObject get(K&& key, AnyObject default_value) const {
-        auto it = index_.find(ObjectKey(std::forward<K>(key)));
-        if (it == index_.end()) {
+        ObjectKey boxed_key(std::forward<K>(key));
+        const size_type pos = find_position(boxed_key);
+        if (pos == not_found_) {
             return default_value;
         }
-        return entries_[it->second].second;
+        return entries_[pos].second;
     }
 
     void set(const ObjectKey& key, const AnyObject& value);
@@ -89,9 +96,8 @@ public:
     template<typename K>
     AnyObject setdefault(K&& key, AnyObject default_value) {
         ObjectKey boxed_key(std::forward<K>(key));
-        auto it = index_.find(boxed_key);
-        if (it != index_.end()) {
-            return entries_[it->second].second;
+        if (const size_type pos = find_position(boxed_key); pos != not_found_) {
+            return entries_[pos].second;
         }
         set(boxed_key, default_value);
         return default_value;
@@ -117,6 +123,7 @@ public:
     void clear() noexcept;
     void update(const Dict& other);
     Dict copy() const;
+    void reserve(size_type size);
 
     DictKeysView keys() const;
     DictValuesView values() const;
@@ -145,23 +152,34 @@ public:
     AnyIterator __iter__() const;
 
 private:
-    using entry_storage = std::pair<ObjectKey, AnyObject>;
+    using entry_storage = storage_item;
 
-    struct ObjectKeyHash {
-        std::size_t operator()(const ObjectKey& key) const noexcept {
-            return key.hash_value();
-        }
-    };
+    // Lookup index, modelled on CPython's compact dict: entries_ keeps insertion order and
+    // slots_ is an open-addressing table of positions into entries_. Dicts with at most
+    // linear_max_ entries have no table and are searched linearly (by cached hash first).
+    // Large dicts built with IndexMode::Lazy build the table on their first lookup.
+    //
+    // Invariant: slots_ is exactly the table produced by inserting entries_[0..n) in order.
+    // Appending keeps it; removing the last entry undoes one insertion (its slot goes back
+    // to empty, and no other key's probe sequence can pass through it); any other removal
+    // rebuilds. So the table never needs deleted-slot markers.
+    static constexpr size_type not_found_ = static_cast<size_type>(-1);
+    static constexpr size_type empty_slot_ = static_cast<size_type>(-1);
+    static constexpr size_type linear_max_ = 8;
 
+    size_type find_position(const ObjectKey& key) const;
+    void index_appended_() const;
+    void insert_slot_(std::size_t hash, size_type position) const noexcept;
+    entry_storage remove_last_entry_();
     const AnyObject& entry_value(const ObjectKey& key) const;
     AnyObject& entry_value(const ObjectKey& key);
     bool erase_key(const ObjectKey& key);
     AnyObject pop_key(const ObjectKey& key);
     AnyObject pop_key(const ObjectKey& key, AnyObject default_value);
-    void rebuild_index() noexcept;
+    void rebuild_index() const noexcept;
 
     std::vector<entry_storage> entries_;
-    std::unordered_map<ObjectKey, size_type, ObjectKeyHash> index_;
+    mutable std::vector<size_type> slots_;  // empty when there is no table
 };
 
 class DictKeysView : public object<DictKeysView> {

@@ -189,6 +189,9 @@ inline std::string format_impl(const std::string& pattern,
 // std::string_view constructor
 inline str::str(std::string_view utf8_str) : utf8_data_(utf8_str) {}
 
+inline str::str(const char* utf8_str, std::size_t length)
+    : utf8_data_(utf8_str ? std::string(utf8_str, length) : std::string()) {}
+
 // const char* constructor (explicit, null-safe)
 inline str::str(const char* utf8_str) {
     utf8_data_ = utf8_str ? utf8_str : "";
@@ -475,12 +478,14 @@ inline std::size_t str::count(const str& sub, std::size_t start, std::size_t end
     const auto& main_cps = get_code_points();
     const auto& sub_cps = sub.get_code_points();
 
-    if (sub_cps.empty()) return 0;
-
     if (end == npos) end = main_cps.size();
-    if (start > main_cps.size()) start = main_cps.size();
+    if (start > main_cps.size()) return 0;
     if (end > main_cps.size()) end = main_cps.size();
-    if (start >= end) return 0;
+    if (start > end) return 0;
+
+    // Python counts an empty substring at every position, including the end.
+    if (sub_cps.empty()) return end - start + 1;
+    if (start == end) return 0;
     if (sub_cps.size() > end - start) return 0;
 
     std::size_t count = 0;
@@ -505,18 +510,29 @@ inline str str::replace(const str& old_sub, const str& new_sub, std::size_t max_
     const auto& old_cps = old_sub.get_code_points();
     const auto& new_cps = new_sub.get_code_points();
 
-    if (old_cps.empty()) return *this;
-
     std::size_t repl_count = 0;
     std::vector<code_point> result;
+
+    // Python inserts new_sub before every character and at the end.
+    if (old_cps.empty()) {
+        for (std::size_t i = 0; i <= main_cps.size(); ++i) {
+            if (repl_count < max_repl) {
+                result.insert(result.end(), new_cps.begin(), new_cps.end());
+                ++repl_count;
+            }
+            if (i < main_cps.size()) {
+                result.push_back(main_cps[i]);
+            }
+        }
+        return str(result);
+    }
+
     for (std::size_t i = 0; i < main_cps.size(); ) {
-        bool match = true;
-        if (i + old_cps.size() <= main_cps.size()) {
-            for (std::size_t j = 0; j < old_cps.size(); ++j) {
-                if (main_cps[i + j] != old_cps[j]) {
-                    match = false;
-                    break;
-                }
+        // Only a full occurrence that fits before the end can match.
+        bool match = i + old_cps.size() <= main_cps.size();
+        for (std::size_t j = 0; match && j < old_cps.size(); ++j) {
+            if (main_cps[i + j] != old_cps[j]) {
+                match = false;
             }
         }
 
@@ -840,8 +856,9 @@ inline bool str::isalpha() const {
     const auto& cps = get_code_points();
     if (cps.empty()) return false;
     for (code_point cp : cps) {
+        // Letter categories Lu, Ll, Lt, Lm, Lo are contiguous, starting at Lu.
         int8_t cat = u_charType(cp);
-        if (cat < U_LOWERCASE_LETTER || cat > U_OTHER_LETTER) return false;
+        if (cat < U_UPPERCASE_LETTER || cat > U_OTHER_LETTER) return false;
     }
     return true;
 }
@@ -1180,21 +1197,21 @@ inline bool str::__ge__(const str& other) const {
 }
 
 inline const std::vector<code_point>& str::get_code_points() const {
-    if (cached_code_points.empty()) {
+    if (!cached_code_points.has_value()) {
         // Convert UTF-8 string → UTF-32 code points
         icu::UnicodeString us = icu::UnicodeString::fromUTF8(utf8_data_);
 
-        cached_code_points.clear();
-        cached_code_points.reserve(us.length());
+        std::vector<code_point>& cps = cached_code_points.emplace();
+        cps.reserve(us.length());
 
         for (int32_t i = 0; i < us.length(); ) {
             UChar32 cp;
             U16_GET(us.getBuffer(), 0, i, us.length(), cp);
-            cached_code_points.push_back(static_cast<code_point>(cp));
+            cps.push_back(static_cast<code_point>(cp));
             i += U16_LENGTH(cp);
         }
     }
-    return cached_code_points;
+    return *cached_code_points;
 }
 
 

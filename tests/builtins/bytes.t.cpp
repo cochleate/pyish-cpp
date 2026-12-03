@@ -41,3 +41,17 @@ TEST(BytesBuiltinTest, IterableConstruction) {
     EXPECT_EQ(pycpp::bytes(ints).to_string(), "b'ABC'");
     EXPECT_EQ(pycpp::bytearray(ints).to_string(), "bytearray(b'ABC')");
 }
+
+TEST(ByteArrayTest, SliceEdgeCasesMatchPython) {
+    ByteArray deleted{0, 1, 2, 3, 4};
+    deleted.__delitem__(Slice(3, 1, std::nullopt));  // del b[3:1]: no-op
+    EXPECT_EQ(deleted.to_string(), "bytearray(b'\\x00\\x01\\x02\\x03\\x04')");
+
+    ByteArray assigned{0, 1, 2, 3, 4};
+    assigned.__setitem__(Slice(3, 1, std::nullopt), Bytes{9});  // b[3:1] = b'\x09'
+    EXPECT_EQ(assigned.to_string(), "bytearray(b'\\x00\\x01\\x02\\t\\x03\\x04')");
+
+    ByteArray reversed_delete{0, 1, 2, 3, 4};
+    reversed_delete.__delitem__(Slice(4, 0, -2));  // del b[4:0:-2]
+    EXPECT_EQ(reversed_delete.to_string(), "bytearray(b'\\x00\\x01\\x03')");
+}

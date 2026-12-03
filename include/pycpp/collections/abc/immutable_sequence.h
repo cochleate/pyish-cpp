@@ -22,18 +22,20 @@ public:
         return derived_().size();
     }
 
-    [[nodiscard]] const value_type& operator[](size_type index) const {
+    // These return whatever Derived::at() returns: a reference for containers that store
+    // their elements, a value for computed sequences such as Range.
+    [[nodiscard]] decltype(auto) operator[](size_type index) const {
         return derived_().at(index);
     }
 
-    [[nodiscard]] const value_type& front() const {
+    [[nodiscard]] decltype(auto) front() const {
         if (empty()) {
             throw std::out_of_range("immutable_sequence::front(): empty sequence");
         }
         return (*this)[0];
     }
 
-    [[nodiscard]] const value_type& back() const {
+    [[nodiscard]] decltype(auto) back() const {
         if (empty()) {
             throw std::out_of_range("immutable_sequence::back(): empty sequence");
         }

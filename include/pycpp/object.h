@@ -16,7 +16,6 @@ class NoneType;
 template<typename Derived>
 class object {
 public:
-    virtual ~object() = default;
 
     str repr() const;
     str to_str() const;
@@ -46,6 +45,9 @@ public:
 
     template<typename T>
     bool is_not(const object<T>& other) const;
+
+    // No virtual destructor: object<T> is a CRTP base and is never used polymorphically,
+    // so derived values carry no vtable pointer. Do not delete a value through object<T>*.
 };
 
 // ——— Free comparison operators (declarations only) ———

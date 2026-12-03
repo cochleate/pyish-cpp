@@ -2,6 +2,7 @@
 
 #include "pycpp/object.h"
 #include "pycpp/str.h"
+#include "pycpp/detail/box.h"
 #include <string>
 #include <vector>
 #include <optional>
@@ -86,7 +87,7 @@ public:
 
 private:
     mutable int64_t small_value_ = 0;
-    std::optional<std::vector<Digit>> big_;
+    detail::deep_box<std::vector<Digit>> big_;  // set only when !is_small_
     int sign_ = 1;   // only used if !is_small_
     bool is_small_ = true;
 

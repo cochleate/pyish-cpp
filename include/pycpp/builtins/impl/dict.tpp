@@ -27,6 +27,16 @@ inline Dict::Dict(std::initializer_list<item_type> items) {
     }
 }
 
+inline Dict::Dict(std::vector<storage_item> items)
+    : Dict(std::move(items), IndexMode::Build) {}
+
+inline Dict::Dict(std::vector<storage_item> items, IndexMode mode)
+    : entries_(std::move(items)) {
+    if (mode == IndexMode::Build) {
+        rebuild_index();
+    }
+}
+
 inline Dict Dict::fromkeys(const List& keys, AnyObject value) {
     Dict result;
     for (size_type i = 0; i < keys.size(); ++i) {
@@ -43,71 +53,158 @@ inline Dict Dict::fromkeys(const Tuple& keys, AnyObject value) {
     return result;
 }
 
+inline Dict::size_type Dict::find_position(const ObjectKey& key) const {
+    const std::size_t hash = key.hash_value();
+    if (slots_.empty()) {
+        if (entries_.size() <= linear_max_) {
+            for (size_type i = 0; i < entries_.size(); ++i) {
+                const ObjectKey& candidate = entries_[i].first;
+                if (candidate.hash_value() == hash && candidate == key) {
+                    return i;
+                }
+            }
+            return not_found_;
+        }
+        rebuild_index();
+    }
+
+    const std::size_t mask = slots_.size() - 1;
+    std::size_t perturb = hash;
+    std::size_t i = hash & mask;
+    for (;;) {
+        const size_type slot = slots_[i];
+        if (slot == empty_slot_) {
+            return not_found_;
+        }
+        const ObjectKey& candidate = entries_[slot].first;
+        if (candidate.hash_value() == hash && candidate == key) {
+            return slot;
+        }
+        perturb >>= 5;
+        i = (i * 5 + perturb + 1) & mask;
+    }
+}
+
+// Places `position` in the first empty slot of hash's probe sequence.
+// The key must not already be in the table.
+inline void Dict::insert_slot_(std::size_t hash, size_type position) const noexcept {
+    const std::size_t mask = slots_.size() - 1;
+    std::size_t perturb = hash;
+    std::size_t i = hash & mask;
+    for (;;) {
+        const size_type slot = slots_[i];
+        if (slot == empty_slot_) {
+            slots_[i] = position;
+            return;
+        }
+        perturb >>= 5;
+        i = (i * 5 + perturb + 1) & mask;
+    }
+}
+
+// Keeps the index in step after a new key was appended to entries_.
+inline void Dict::index_appended_() const {
+    if (slots_.empty()) {
+        if (entries_.size() > linear_max_) {
+            rebuild_index();
+        }
+        return;
+    }
+    // Keep the table at most 2/3 full.
+    if (entries_.size() * 3 > slots_.size() * 2) {
+        rebuild_index();
+        return;
+    }
+    insert_slot_(entries_.back().first.hash_value(), entries_.size() - 1);
+}
+
+// Removes and returns entries_.back() in O(1) (see the invariant in dict.h).
+inline Dict::entry_storage Dict::remove_last_entry_() {
+    const size_type position = entries_.size() - 1;
+    if (!slots_.empty()) {
+        const std::size_t hash = entries_.back().first.hash_value();
+        const std::size_t mask = slots_.size() - 1;
+        std::size_t perturb = hash;
+        std::size_t i = hash & mask;
+        while (slots_[i] != position) {
+            perturb >>= 5;
+            i = (i * 5 + perturb + 1) & mask;
+        }
+        slots_[i] = empty_slot_;
+    }
+    entry_storage removed = std::move(entries_.back());
+    entries_.pop_back();
+    if (entries_.size() <= linear_max_) {
+        slots_.clear();
+    }
+    return removed;
+}
+
 inline const AnyObject& Dict::entry_value(const ObjectKey& key) const {
-    auto it = index_.find(key);
-    if (it == index_.end()) {
+    const size_type pos = find_position(key);
+    if (pos == not_found_) {
         throw KeyError(key.value().repr().utf8());
     }
-    return entries_[it->second].second;
+    return entries_[pos].second;
 }
 
 inline AnyObject& Dict::entry_value(const ObjectKey& key) {
-    auto it = index_.find(key);
-    if (it == index_.end()) {
+    const size_type pos = find_position(key);
+    if (pos == not_found_) {
         throw KeyError(key.value().repr().utf8());
     }
-    return entries_[it->second].second;
+    return entries_[pos].second;
 }
 
 inline void Dict::set(const ObjectKey& key, const AnyObject& value) {
-    auto it = index_.find(key);
-    if (it != index_.end()) {
-        entries_[it->second].second = value;
+    if (const size_type pos = find_position(key); pos != not_found_) {
+        entries_[pos].second = value;
         return;
     }
-    index_.emplace(key, entries_.size());
     entries_.emplace_back(key, value);
+    index_appended_();
 }
 
 inline void Dict::set(const ObjectKey& key, AnyObject&& value) {
-    auto it = index_.find(key);
-    if (it != index_.end()) {
-        entries_[it->second].second = std::move(value);
+    if (const size_type pos = find_position(key); pos != not_found_) {
+        entries_[pos].second = std::move(value);
         return;
     }
-    index_.emplace(key, entries_.size());
     entries_.emplace_back(key, std::move(value));
+    index_appended_();
 }
 
 inline bool Dict::erase_key(const ObjectKey& key) {
-    auto it = index_.find(key);
-    if (it == index_.end()) {
+    const size_type pos = find_position(key);
+    if (pos == not_found_) {
         return false;
     }
-    entries_.erase(entries_.begin() + static_cast<std::ptrdiff_t>(it->second));
-    rebuild_index();
+    if (pos + 1 == entries_.size()) {
+        (void)remove_last_entry_();
+    } else {
+        entries_.erase(entries_.begin() + static_cast<std::ptrdiff_t>(pos));
+        rebuild_index();
+    }
     return true;
 }
 
 inline AnyObject Dict::pop_key(const ObjectKey& key) {
-    auto it = index_.find(key);
-    if (it == index_.end()) {
+    const size_type pos = find_position(key);
+    if (pos == not_found_) {
         throw KeyError(key.value().repr().utf8());
     }
-    AnyObject value = entries_[it->second].second;
-    entries_.erase(entries_.begin() + static_cast<std::ptrdiff_t>(it->second));
-    rebuild_index();
+    AnyObject value = std::move(entries_[pos].second);
+    erase_key(key);
     return value;
 }
 
 inline AnyObject Dict::pop_key(const ObjectKey& key, AnyObject default_value) {
-    auto it = index_.find(key);
-    if (it == index_.end()) {
+    const size_type pos = find_position(key);
+    if (pos == not_found_) {
         return default_value;
     }
-    AnyObject value = entries_[it->second].second;
-    entries_.erase(entries_.begin() + static_cast<std::ptrdiff_t>(it->second));
-    rebuild_index();
+    AnyObject value = std::move(entries_[pos].second);
+    erase_key(key);
     return value;
 }
 
@@ -115,15 +212,17 @@ inline Tuple Dict::popitem() {
     if (entries_.empty()) {
         throw KeyError("popitem(): dictionary is empty");
     }
-    auto entry = entries_.back();
-    entries_.pop_back();
-    rebuild_index();
-    return Tuple{entry.first.value(), entry.second};
+    entry_storage entry = remove_last_entry_();
+    return Tuple{entry.first.value(), std::move(entry.second)};
 }
 
 inline void Dict::clear() noexcept {
     entries_.clear();
-    index_.clear();
+    slots_.clear();
+}
+
+inline void Dict::reserve(size_type size) {
+    entries_.reserve(size);
 }
 
 inline void Dict::update(const Dict& other) {
@@ -133,10 +232,7 @@ inline void Dict::update(const Dict& other) {
 }
 
 inline Dict Dict::copy() const {
-    Dict result;
-    result.entries_ = entries_;
-    result.rebuild_index();
-    return result;
+    return *this;
 }
 
 inline DictKeysView Dict::keys() const {
@@ -151,11 +247,18 @@ inline DictItemsView Dict::items() const {
     return DictItemsView(*this);
 }
 
-inline void Dict::rebuild_index() noexcept {
-    index_.clear();
-    index_.reserve(entries_.size());
+inline void Dict::rebuild_index() const noexcept {
+    slots_.clear();
+    if (entries_.size() <= linear_max_) {
+        return;
+    }
+    std::size_t capacity = 16;
+    while (capacity * 2 < (entries_.size() + 1) * 3) {
+        capacity *= 2;
+    }
+    slots_.assign(capacity, empty_slot_);
     for (size_type i = 0; i < entries_.size(); ++i) {
-        index_.emplace(entries_[i].first, i);
+        insert_slot_(entries_[i].first.hash_value(), i);
     }
 }
 
@@ -195,11 +298,11 @@ inline bool Dict::__eq__(const Dict& other) const {
         return false;
     }
     for (const auto& entry : entries_) {
-        auto it = other.index_.find(entry.first);
-        if (it == other.index_.end()) {
+        const size_type pos = other.find_position(entry.first);
+        if (pos == not_found_) {
             return false;
         }
-        if (!(entry.second == other.entries_[it->second].second)) {
+        if (!(entry.second == other.entries_[pos].second)) {
             return false;
         }
     }

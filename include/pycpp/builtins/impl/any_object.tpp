@@ -2,33 +2,35 @@
 
 namespace pycpp {
 
-inline AnyObject::AnyObject()
-    : self_(std::make_unique<model<NoneType>>(None)) {}
-
-inline AnyObject::AnyObject(const AnyObject& other)
-    : self_(other.self_ ? other.self_->clone() : nullptr) {}
-
-inline AnyObject& AnyObject::operator=(const AnyObject& other) {
-    if (this != &other) {
-        self_ = other.self_ ? other.self_->clone() : nullptr;
-    }
-    return *this;
-}
-
 inline AnyObject::AnyObject(const NoneType& value)
-    : self_(std::make_unique<model<NoneType>>(value)) {}
+    : value_(std::in_place_index<NoneIndex>, value) {}
+
+inline AnyObject::AnyObject(NoneType&& value)
+    : value_(std::in_place_index<NoneIndex>, std::move(value)) {}
 
 inline AnyObject::AnyObject(const Bool& value)
-    : self_(std::make_unique<model<Bool>>(value)) {}
+    : value_(std::in_place_index<BoolIndex>, value) {}
+
+inline AnyObject::AnyObject(Bool&& value)
+    : value_(std::in_place_index<BoolIndex>, std::move(value)) {}
 
 inline AnyObject::AnyObject(const Int& value)
-    : self_(std::make_unique<model<Int>>(value)) {}
+    : value_(std::in_place_index<IntIndex>, value) {}
+
+inline AnyObject::AnyObject(Int&& value)
+    : value_(std::in_place_index<IntIndex>, std::move(value)) {}
 
 inline AnyObject::AnyObject(const Float& value)
-    : self_(std::make_unique<model<Float>>(value)) {}
+    : value_(std::in_place_index<FloatIndex>, value) {}
+
+inline AnyObject::AnyObject(Float&& value)
+    : value_(std::in_place_index<FloatIndex>, std::move(value)) {}
 
 inline AnyObject::AnyObject(const str& value)
-    : self_(std::make_unique<model<str>>(value)) {}
+    : value_(std::in_place_index<StrIndex>, value) {}
+
+inline AnyObject::AnyObject(str&& value)
+    : value_(std::in_place_index<StrIndex>, std::move(value)) {}
 
 inline AnyObject::AnyObject(bool value)
     : AnyObject(Bool(value)) {}
@@ -36,60 +38,176 @@ inline AnyObject::AnyObject(bool value)
 inline AnyObject::AnyObject(const char* value)
     : AnyObject(str(value)) {}
 
+inline AnyObject::AnyObject(const char* value, std::size_t length)
+    : AnyObject(str(value, length)) {}
+
 inline AnyObject::AnyObject(const std::string& value)
     : AnyObject(str(value)) {}
 
 inline AnyObject::AnyObject(std::string_view value)
     : AnyObject(str(value)) {}
 
+inline const AnyObject::concept_t* AnyObject::heap_() const noexcept {
+    const heap_ptr* p = std::get_if<HeapIndex>(&value_);
+    return p ? p->get() : nullptr;
+}
+
+inline void AnyObject::throw_type_mismatch_() {
+    throw TypeError("AnyObject: requested type does not match stored value");
+}
+
 template<typename T>
 inline bool AnyObject::is() const {
-    return dynamic_cast<const model<T>*>(self_.get()) != nullptr;
+    if constexpr (std::is_same_v<T, NoneType>) {
+        return value_.index() == NoneIndex;
+    } else if constexpr (std::is_same_v<T, Bool>) {
+        return value_.index() == BoolIndex;
+    } else if constexpr (std::is_same_v<T, Int>) {
+        return value_.index() == IntIndex;
+    } else if constexpr (std::is_same_v<T, Float>) {
+        return value_.index() == FloatIndex;
+    } else if constexpr (std::is_same_v<T, str>) {
+        return value_.index() == StrIndex;
+    } else if constexpr (heap_kind_of<T>() != HeapKind::Other) {
+        const concept_t* h = heap_();
+        return h && h->kind == heap_kind_of<T>();
+    } else {
+        return dynamic_cast<const model<T>*>(heap_()) != nullptr;
+    }
 }
 
 template<typename T>
 inline const T& AnyObject::as() const {
-    auto ptr = dynamic_cast<const model<T>*>(self_.get());
-    if (!ptr) {
-        throw TypeError("AnyObject: requested type does not match stored value");
+    if constexpr (std::is_same_v<T, NoneType>) {
+        if (auto p = std::get_if<NoneIndex>(&value_)) return *p;
+    } else if constexpr (std::is_same_v<T, Bool>) {
+        if (auto p = std::get_if<BoolIndex>(&value_)) return *p;
+    } else if constexpr (std::is_same_v<T, Int>) {
+        if (auto p = std::get_if<IntIndex>(&value_)) return *p;
+    } else if constexpr (std::is_same_v<T, Float>) {
+        if (auto p = std::get_if<FloatIndex>(&value_)) return *p;
+    } else if constexpr (std::is_same_v<T, str>) {
+        if (auto p = std::get_if<StrIndex>(&value_)) return *p;
+    } else if constexpr (heap_kind_of<T>() != HeapKind::Other) {
+        const concept_t* h = heap_();
+        if (h && h->kind == heap_kind_of<T>()) {
+            return static_cast<const model<T>*>(h)->value;
+        }
+    } else {
+        if (auto p = dynamic_cast<const model<T>*>(heap_())) return p->value;
     }
-    return ptr->value;
+    throw_type_mismatch_();
 }
 
 inline str AnyObject::__repr__() const {
-    return self_->repr();
+    switch (value_.index()) {
+        case NoneIndex: return std::get<NoneIndex>(value_).repr();
+        case BoolIndex: return std::get<BoolIndex>(value_).repr();
+        case IntIndex: return std::get<IntIndex>(value_).repr();
+        case FloatIndex: return std::get<FloatIndex>(value_).repr();
+        case StrIndex: return std::get<StrIndex>(value_).repr();
+        case HeapIndex: return heap_()->repr();
+    }
+    return str("<invalid AnyObject>");
 }
 
 inline str AnyObject::__str__() const {
-    return self_->str_();
+    switch (value_.index()) {
+        case NoneIndex: return std::get<NoneIndex>(value_).to_str();
+        case BoolIndex: return std::get<BoolIndex>(value_).to_str();
+        case IntIndex: return std::get<IntIndex>(value_).to_str();
+        case FloatIndex: return std::get<FloatIndex>(value_).to_str();
+        case StrIndex: return std::get<StrIndex>(value_).to_str();
+        case HeapIndex: return heap_()->str_();
+    }
+    return str("<invalid AnyObject>");
 }
 
 inline bool AnyObject::__bool__() const {
-    return self_->truthy();
+    switch (value_.index()) {
+        case NoneIndex: return std::get<NoneIndex>(value_).is_true();
+        case BoolIndex: return std::get<BoolIndex>(value_).is_true();
+        case IntIndex: return std::get<IntIndex>(value_).is_true();
+        case FloatIndex: return std::get<FloatIndex>(value_).is_true();
+        case StrIndex: return std::get<StrIndex>(value_).is_true();
+        case HeapIndex: return heap_()->truthy();
+    }
+    return false;
 }
 
 inline std::size_t AnyObject::__hash__() const {
-    return self_->hash();
+    switch (value_.index()) {
+        case NoneIndex: return std::get<NoneIndex>(value_).hash();
+        case BoolIndex: return std::get<BoolIndex>(value_).hash();
+        case IntIndex: return std::get<IntIndex>(value_).hash();
+        case FloatIndex: return std::get<FloatIndex>(value_).hash();
+        case StrIndex: return std::get<StrIndex>(value_).hash();
+        case HeapIndex: return heap_()->hash();
+    }
+    return 0;
 }
 
 inline bool AnyObject::__eq__(const AnyObject& other) const {
-    return self_->equals(*other.self_);
+    if (value_.index() != other.value_.index()) {
+        return false;
+    }
+    switch (value_.index()) {
+        case NoneIndex: return true;
+        case BoolIndex: return std::get<BoolIndex>(value_) == std::get<BoolIndex>(other.value_);
+        case IntIndex: return std::get<IntIndex>(value_) == std::get<IntIndex>(other.value_);
+        case FloatIndex: return std::get<FloatIndex>(value_) == std::get<FloatIndex>(other.value_);
+        case StrIndex: return std::get<StrIndex>(value_) == std::get<StrIndex>(other.value_);
+        case HeapIndex: {
+            const concept_t* lhs = heap_();
+            const concept_t* rhs = other.heap_();
+            return lhs == rhs || lhs->equals(*rhs);
+        }
+    }
+    return false;
 }
 
 inline bool AnyObject::__lt__(const AnyObject& other) const {
-    return self_->less(*other.self_);
+    if (value_.index() != other.value_.index()) {
+        return value_.index() < other.value_.index();
+    }
+    switch (value_.index()) {
+        case NoneIndex: return false;
+        case BoolIndex: return std::get<BoolIndex>(value_) < std::get<BoolIndex>(other.value_);
+        case IntIndex: return std::get<IntIndex>(value_) < std::get<IntIndex>(other.value_);
+        case FloatIndex: return std::get<FloatIndex>(value_) < std::get<FloatIndex>(other.value_);
+        case StrIndex: return std::get<StrIndex>(value_) < std::get<StrIndex>(other.value_);
+        case HeapIndex: return heap_()->less(*other.heap_());
+    }
+    return false;
 }
 
 inline std::type_index AnyObject::type_index() const {
-    return self_->type();
+    switch (value_.index()) {
+        case NoneIndex: return std::type_index(typeid(NoneType));
+        case BoolIndex: return std::type_index(typeid(Bool));
+        case IntIndex: return std::type_index(typeid(Int));
+        case FloatIndex: return std::type_index(typeid(Float));
+        case StrIndex: return std::type_index(typeid(str));
+        case HeapIndex: return heap_()->type();
+    }
+    return std::type_index(typeid(void));
 }
 
 inline std::string AnyObject::type_name() const {
-    return self_->type_name();
+    switch (value_.index()) {
+        case NoneIndex: return detail::get_type_name(typeid(NoneType));
+        case BoolIndex: return detail::get_type_name(typeid(Bool));
+        case IntIndex: return detail::get_type_name(typeid(Int));
+        case FloatIndex: return detail::get_type_name(typeid(Float));
+        case StrIndex: return detail::get_type_name(typeid(str));
+        case HeapIndex: return heap_()->type_name();
+    }
+    return "void";
 }
 
 inline bool AnyObject::callable() const {
-    return self_->callable();
+    const concept_t* h = heap_();
+    return h && h->callable();
 }
 
 } // namespace pycpp
