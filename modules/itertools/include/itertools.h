@@ -1,20 +1,20 @@
 #pragma once
 
-#include "pycpp/builtins/any_iterator.h"
-#include "pycpp/builtins/any_object.h"
-#include "pycpp/builtins/builtins.h"
-#include "pycpp/builtins/int.h"
-#include "pycpp/builtins/tuple.h"
-#include "pycpp/exceptions.h"
-#include "pycpp/iterator.h"
-#include "pycpp/object.h"
-#include "pycpp/str.h"
+#include "pyish/builtins/any_iterator.h"
+#include "pyish/builtins/any_object.h"
+#include "pyish/builtins/builtins.h"
+#include "pyish/builtins/int.h"
+#include "pyish/builtins/tuple.h"
+#include "pyish/exceptions.h"
+#include "pyish/iterator.h"
+#include "pyish/object.h"
+#include "pyish/str.h"
 #include <cstddef>
 #include <optional>
 #include <utility>
 #include <vector>
 
-namespace pycpp::itertools {
+namespace pyish::itertools {
 
 namespace detail {
 
@@ -232,4 +232,4 @@ AnyIterator zip_longest_with(AnyObject fillvalue, Iterables&&... iterables) {
         std::move(fillvalue)));
 }
 
-} // namespace pycpp::itertools
+} // namespace pyish::itertools

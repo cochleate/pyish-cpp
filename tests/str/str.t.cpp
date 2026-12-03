@@ -1,7 +1,7 @@
-#include "pycpp.h"
+#include "pyish.h"
 #include <gtest/gtest.h>
 
-using namespace pycpp;
+using namespace pyish;
 
 TEST(StrTest, ConstructorsAndCoreAccess) {
     str empty;
@@ -91,7 +91,7 @@ TEST(StrTest, ReplaceSplitAndJoin) {
     str s("a,b,");
     EXPECT_EQ(s.replace(",", ";").utf8(), "a;b;");
     EXPECT_EQ(str("aaaa").replace("aa", "b", 1).utf8(), "baa");
-    EXPECT_EQ(str("hello").replace("", "x").utf8(), "hello");
+    EXPECT_EQ(str("hello").replace("", "x").utf8(), "xhxexlxlxox");  // as in Python
 
     auto partitioned = str("key=value").partition("=");
     ASSERT_EQ(partitioned.size(), 3u);
@@ -253,4 +253,28 @@ TEST(StrTest, EncodeDecode) {
     EXPECT_EQ(hello.encode(), std::string("Hello, 世界!"));
     EXPECT_THROW((void)hello.encode("utf-16"), UnicodeError);
     EXPECT_EQ(str::decode("Hello, 世界!").utf8(), "Hello, 世界!");
+}
+
+TEST(StrTest, ReplaceAndCountEdgeCasesMatchPython) {
+    // A partial occurrence at the end is not a match.
+    EXPECT_EQ(str("a").replace("ab", "<>"), str("a"));
+    EXPECT_EQ(str("abcab").replace("abc", "X"), str("Xab"));
+    EXPECT_EQ(str("+42").replace("ab", "#"), str("+42"));
+
+    // An empty pattern matches before every character and at the end.
+    EXPECT_EQ(str("abc").replace("", "-"), str("-a-b-c-"));
+    EXPECT_EQ(str("abc").replace("", "-", 2), str("-a-bc"));
+    EXPECT_EQ(str("").replace("", "x"), str("x"));
+    EXPECT_EQ(str("abc").count(""), 4u);
+    EXPECT_EQ(str("").count(""), 1u);
+    EXPECT_EQ(str("abc").count("", 1), 3u);
+    EXPECT_EQ(str("abc").count("", 4), 0u);
+}
+
+TEST(StrTest, IsAlphaAcceptsEveryLetterCategory) {
+    EXPECT_TRUE(str("ABC").isalpha());
+    EXPECT_TRUE(str("Hello").isalpha());
+    EXPECT_TRUE(str("\xC4\xB0stanbul").isalpha());  // İstanbul (uppercase dotted I)
+    EXPECT_TRUE(str("\xC7\x85").isalpha());          // ǅ (titlecase)
+    EXPECT_FALSE(str("Hello World").isalpha());
 }

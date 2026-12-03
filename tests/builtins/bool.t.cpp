@@ -1,7 +1,7 @@
-#include "pycpp/builtins/bool.h"
+#include "pyish/builtins/bool.h"
 #include <gtest/gtest.h>
 
-using namespace pycpp;
+using namespace pyish;
 
 TEST(BoolTest, DefaultAndFormatting) {
     EXPECT_EQ(Bool().to_string(), "False");

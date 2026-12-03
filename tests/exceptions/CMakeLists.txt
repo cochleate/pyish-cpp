@@ -1,7 +1,7 @@
 add_executable(exceptions_tests exceptions.t.cpp)
 
 target_link_libraries(exceptions_tests PRIVATE
-    pycpp
+    pyish
     GTest::gtest_main
 )
 

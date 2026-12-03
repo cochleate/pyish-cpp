@@ -1,9 +1,9 @@
 #include <gtest/gtest.h>
 
-#include "pycpp.h"
+#include "pyish.h"
 #include "itertools.h"
 
-using namespace pycpp;
+using namespace pyish;
 
 TEST(ItertoolsTest, CountYieldsArithmeticProgression) {
     auto it = itertools::count(3, 2);

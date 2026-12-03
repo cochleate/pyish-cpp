@@ -1,8 +1,8 @@
-#include "pycpp.h"
+#include "pyish.h"
 #include <gtest/gtest.h>
 #include <stdexcept>
 #include <iostream>
-using namespace pycpp;
+using namespace pyish;
 
 // ——— Custom object for testing ———
 struct CustomObject : object<CustomObject> {
@@ -76,16 +76,16 @@ static_assert(detail::has_repr_v<NumericObject<int>>, "NumericObject<int> should
 static_assert(detail::has_repr_v<CustomObject>, "CustomObject should have __repr__");
 
 
-//template class pycpp::object<CustomObject>;
-//template class pycpp::object<NumericObject<int>>;
-//template class pycpp::object<NumericObject<double>>;
+//template class pyish::object<CustomObject>;
+//template class pyish::object<NumericObject<int>>;
+//template class pyish::object<NumericObject<double>>;
 
 
 TEST(ObjectTest, HasReprDebug) {
-    std::cerr << "has_repr_v<str>: " << pycpp::detail::has_repr_v<pycpp::str> << "\n";
-    std::cerr << "has_repr_v<CustomObject>: " << pycpp::detail::has_repr_v<CustomObject> << "\n";
-    std::cerr << "has_repr_v<NumericObject<int>>: " << pycpp::detail::has_repr_v<NumericObject<int>> << "\n";
-    std::cerr << "has_repr_v<NoneType>: " << pycpp::detail::has_repr_v<pycpp::NoneType> << "\n";
+    std::cerr << "has_repr_v<str>: " << pyish::detail::has_repr_v<pyish::str> << "\n";
+    std::cerr << "has_repr_v<CustomObject>: " << pyish::detail::has_repr_v<CustomObject> << "\n";
+    std::cerr << "has_repr_v<NumericObject<int>>: " << pyish::detail::has_repr_v<NumericObject<int>> << "\n";
+    std::cerr << "has_repr_v<NoneType>: " << pyish::detail::has_repr_v<pyish::NoneType> << "\n";
     SUCCEED();
 }
 
@@ -360,7 +360,7 @@ TEST(ObjectTest, InstantiationsCompile) {
     NumericObject<int> i{42};
     EXPECT_EQ(n.repr(), str("None"));
     EXPECT_EQ(s.repr(), str("\"test\""));
-    std::cerr << "has_repr_v<NumericObject<int>> in repr() = " << pycpp::detail::has_repr_v<NumericObject<int>> << "\n";
+    std::cerr << "has_repr_v<NumericObject<int>> in repr() = " << pyish::detail::has_repr_v<NumericObject<int>> << "\n";
    std::cerr << "Direct repr = [" << NumericObject<int>{42}.__repr__().utf8() << "]\n";
    std::cerr << "Via object repr = [" << i.repr().utf8() << "]\n";
    std::cerr << "str repr = [" << str("test").__repr__().utf8() << "]\n";

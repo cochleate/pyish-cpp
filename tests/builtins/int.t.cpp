@@ -1,9 +1,9 @@
-#include "pycpp/builtins/int.h"
+#include "pyish/builtins/int.h"
 #include <gtest/gtest.h>
 #include <limits>
 #include <string>
 
-using namespace pycpp;
+using namespace pyish;
 
 // ——— Small Int Tests ———
 TEST(IntTest, SmallPositive) {
@@ -359,4 +359,40 @@ TEST(IntTest, RoundTripString) {
         Int x(input);
         EXPECT_EQ(x.to_string(), expected);
     }
+}
+
+// Expected values computed with Python's arbitrary-precision int.
+TEST(IntTest, DivisionByMultiDigitDivisorMatchesPython) {
+    const Int a("340282366920938463463374607431768211457");  // 2**128 + 1
+    const Int b("18446744073709551617");                     // 2**64 + 1
+    EXPECT_EQ((a / b).to_string(), "18446744073709551615");
+    EXPECT_EQ((a % b).to_string(), "2");
+    EXPECT_EQ((-a / b).to_string(), "-18446744073709551616");
+    EXPECT_EQ((-a % b).to_string(), "18446744073709551615");
+    EXPECT_EQ((a / -b).to_string(), "-18446744073709551616");
+    EXPECT_EQ((a % -b).to_string(), "-18446744073709551615");
+
+    EXPECT_EQ((Int("4294967296") / Int("4294967296")).to_string(), "1");
+    EXPECT_EQ((Int("123456789012345678901234567890") / Int("98765432109876543210")).to_string(), "1249999988");
+    EXPECT_EQ((Int("123456789012345678901234567890") % Int("98765432109876543210")).to_string(), "60185185207253086410");
+
+    // Exact division with mixed signs: no floor adjustment.
+    EXPECT_EQ((Int("-18446744073709551616") / Int("4294967297")).to_string(), "-4294967296");
+    EXPECT_EQ((Int("-18446744073709551616") % Int("4294967297")).to_string(), "4294967296");
+}
+
+TEST(IntTest, EqualValuesShareRepresentationAndHash) {
+    // 2**63 - (2**63 - 2**40) == 2**40, reached through big-integer arithmetic.
+    const Int computed = Int("9223372036854775808") - Int("9223370937343148032");
+    const Int direct(1099511627776LL);
+    EXPECT_EQ(computed, direct);
+    EXPECT_TRUE(computed.is_small());
+    EXPECT_EQ(computed.hash(), direct.hash());
+    EXPECT_EQ(computed.to_int64(), 1099511627776LL);
+
+    // The most negative small value is reachable from the big side too.
+    const Int min_small = Int("-4611686018427387905") + Int(1);
+    EXPECT_TRUE(min_small.is_small());
+    EXPECT_EQ(min_small.to_int64(), Int::MIN_SMALL);
+    EXPECT_FALSE((Int(Int::MAX_SMALL) + Int(1)).is_small());
 }

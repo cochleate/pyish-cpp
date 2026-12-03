@@ -1,7 +1,7 @@
 add_executable(itertools_tests itertools.t.cpp)
 
 target_link_libraries(itertools_tests PRIVATE
-    pycpp
+    pyish
     GTest::gtest_main
 )
 

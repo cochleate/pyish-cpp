@@ -1,7 +1,7 @@
-#include "pycpp.h"
+#include "pyish.h"
 #include <gtest/gtest.h>
 
-using namespace pycpp;
+using namespace pyish;
 
 TEST(RangeTest, ReprTruthinessAndLength) {
     Range simple(5);
@@ -45,4 +45,13 @@ TEST(RangeTest, EqualityAndHashFollowSequenceSemantics) {
 TEST(RangeTest, InvalidStepAndOrdering) {
     EXPECT_THROW((void)Range(1, 5, 0), ValueError);
     EXPECT_THROW((void)(Range(5) < Range(5)), TypeError);
+}
+
+TEST(RangeTest, ElementsAreIndependentValues) {
+    Range values(0, 10);
+    EXPECT_FALSE(values.at(0) == values.at(1));
+    EXPECT_TRUE(values.at(2) < values.at(5));
+    EXPECT_EQ(values[3].to_int64(), 3);
+    EXPECT_EQ(values.front().to_int64(), 0);
+    EXPECT_EQ(values.back().to_int64(), 9);
 }

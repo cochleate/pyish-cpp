@@ -1,7 +1,7 @@
-#include "pycpp/builtins/tuple.h"
+#include "pyish/builtins/tuple.h"
 #include <gtest/gtest.h>
 
-using namespace pycpp;
+using namespace pyish;
 
 TEST(TupleTest, EmptyAndBasicFormatting) {
     Tuple empty;

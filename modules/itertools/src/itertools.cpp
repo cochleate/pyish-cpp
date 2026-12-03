@@ -1,6 +1,6 @@
 #include "itertools.h"
 
-namespace pycpp::itertools::detail {
+namespace pyish::itertools::detail {
 
 CountIterator::CountIterator(Int start, Int step)
     : current_(std::move(start)), step_(std::move(step)) {}
@@ -285,12 +285,12 @@ AnyObject add_objects(const AnyObject& lhs, const AnyObject& rhs) {
     throw TypeError("unsupported operand type(s) for +");
 }
 
-} // namespace pycpp::itertools::detail
+} // namespace pyish::itertools::detail
 
-namespace pycpp::itertools {
+namespace pyish::itertools {
 
 AnyIterator count(Int start, Int step) {
     return AnyIterator(detail::CountIterator(std::move(start), std::move(step)));
 }
 
-} // namespace pycpp::itertools
+} // namespace pyish::itertools

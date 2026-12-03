@@ -2,7 +2,7 @@ add_library(itertools SHARED
     src/itertools.cpp
 )
 
-target_link_libraries(itertools PUBLIC pycpp)
+target_link_libraries(itertools PUBLIC pyish)
 
 target_include_directories(itertools
     PUBLIC
@@ -10,7 +10,7 @@ target_include_directories(itertools
 )
 
 set_target_properties(itertools PROPERTIES
-    OUTPUT_NAME "pycpp-itertools"
+    OUTPUT_NAME "pyish-itertools"
 )
 
 install(TARGETS itertools
@@ -20,7 +20,7 @@ install(TARGETS itertools
 )
 
 install(FILES include/itertools.h
-    DESTINATION include/pycpp
+    DESTINATION include/pyish
 )
 
 add_subdirectory(tests)

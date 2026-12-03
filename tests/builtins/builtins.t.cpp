@@ -1,7 +1,7 @@
-#include "pycpp.h"
+#include "pyish.h"
 #include <gtest/gtest.h>
 
-namespace pycpp {
+namespace pyish {
 
 TEST(BuiltinsBuiltinTest, ReprAndAscii) {
     EXPECT_EQ(repr(None), str("None"));
@@ -74,8 +74,8 @@ TEST(BuiltinsBuiltinTest, IterAndNext) {
 TEST(BuiltinsBuiltinTest, SequenceBuilderAndIteratorBuiltins) {
     List values{3, 1, 2};
 
-    EXPECT_EQ(pycpp::list(Tuple{1, "x"}).to_string(), "[1, \"x\"]");
-    EXPECT_EQ(pycpp::tuple_(values).to_string(), "(3, 1, 2)");
+    EXPECT_EQ(pyish::list(Tuple{1, "x"}).to_string(), "[1, \"x\"]");
+    EXPECT_EQ(pyish::tuple_(values).to_string(), "(3, 1, 2)");
     EXPECT_EQ(sorted(values).to_string(), "[1, 2, 3]");
 
     auto rev = reversed(values);
@@ -101,4 +101,4 @@ TEST(BuiltinsBuiltinTest, UnsupportedBuiltinsThrow) {
     EXPECT_THROW((void)format(None), Unsupported);
 }
 
-} // namespace pycpp
+} // namespace pyish
