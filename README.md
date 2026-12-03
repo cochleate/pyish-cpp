@@ -30,6 +30,7 @@ In other words, the goal is not “reimplement all of Python.” The goal is to 
 - Type-erased `AnyObject` and `AnyIterator`
 - Builtin-style helpers like `repr`, `len`, `hash`, `iter`, `next`, `sorted`, `reversed`, `enumerate`, `zip`
 - An `itertools` module under `modules/itertools`
+- A `json` module under `modules/json` (`loads` / `dumps`, built on [yyjson](https://github.com/ibireme/yyjson))
 
 Some Python features are intentionally incomplete or still represented as `Unsupported`. This is expected: the project is being built around the pieces that are most useful for real library work.
 
@@ -61,15 +62,34 @@ int main() {
 }
 ```
 
+## JSON
+
+```cpp
+#include <json.h>
+
+using namespace pyish;
+
+AnyObject value = json::loads(R"({"name": "example", "values": [1, 2, 3]})");
+const Dict& object = value.as<Dict>();
+Int first = object.at("values").as<List>().at(0).as<Int>();
+
+str text = json::dumps(value);  // {"name":"example","values":[1,2,3]}
+```
+
+Parsed JSON becomes ordinary `pyish` values, so it can be inspected and modified like any other `Dict` or `List`, and `dumps` serializes the same object graph. Behavior follows Python's `json` where it matters: integers of any size stay exact, and duplicate keys keep the last value.
+
+On a 452 KB benchmark document, `loads` takes about 1.0 ms and `dumps` about 0.4 ms in a Release build, roughly 3x and 8x faster than CPython's `json` (`modules/json/benchmarks`).
+
 ## Building
 
 Requirements:
 
 - CMake 3.20+
-- A C++17 compiler
-- ICU (`uc`)
+- A C++20 compiler
+- ICU (`uc` and `i18n`)
+- Python 3, optional: enables the differential tests
 
-Build:
+Build (defaults to a Release build):
 
 ```bash
 cmake -S . -B build
@@ -83,6 +103,8 @@ cd build
 ctest --output-on-failure
 ```
 
+The differential tests in `tests/differential` run `Int` arithmetic and `str` methods on many inputs and compare every result with CPython. Remaining known differences are listed, with reasons, in `tests/differential/check_str.py`.
+
 ## Project Layout
 
 - [include/pyish.h](include/pyish.h): main public umbrella header
@@ -94,16 +116,6 @@ ctest --output-on-failure
 
 ## Near-Term Direction
 
-The next major target is a `json` module.
-
-That work is meant to build directly on the current `AnyObject` / `Dict` / `List` / `str` / numeric foundation so that parsed JSON can naturally become polymorphic C++ data and serialized output can be produced from the same object graph.
-
-## Status
-
-This is an actively evolving library, not a complete Python runtime.
-
-What matters most right now is:
-
-- solid semantics for the core builtins and containers
-- a stable substrate for practical modules
-- making the Python-extension use case smooth
+- **`str` storage:** most `str` methods currently decode to code points and re-encode through ICU on every call. A compact representation in the style of CPython's PEP 393 is drafted in `include/pyish/str_draft.h`.
+- **`str` behavior:** close the remaining differences from Python listed in `tests/differential/check_str.py` (case mapping, `title`, `center`, `repr` escaping, and a few predicates).
+- **Attributes:** `setattr` currently keeps attributes in a global table keyed by object address; they should live in the object.
