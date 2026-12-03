@@ -17,15 +17,15 @@ int parse_iterations(int argc, char** argv, int default_value) {
 } // namespace
 
 int main(int argc, char** argv) {
-    using namespace pycpp;
+    using namespace pyish;
 
     const int iterations = parse_iterations(argc, argv, 200);
-    const AnyObject payload = pycpp::json::benchmark_support::make_payload();
-    const str encoded = pycpp::json::dumps(payload);
+    const AnyObject payload = pyish::json::benchmark_support::make_payload();
+    const str encoded = pyish::json::dumps(payload);
 
     std::size_t checksum = 0;
     for (int i = 0; i < iterations; ++i) {
-        const AnyObject decoded = pycpp::json::loads(encoded);
+        const AnyObject decoded = pyish::json::loads(encoded);
         checksum += decoded.is<Dict>() ? decoded.as<Dict>().size() : 0;
     }
 

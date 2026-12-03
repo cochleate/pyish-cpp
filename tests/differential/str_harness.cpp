@@ -1,15 +1,15 @@
-// Runs pycpp::str methods over the strings in <inputs> and <patterns> (one hex-encoded UTF-8
+// Runs pyish::str methods over the strings in <inputs> and <patterns> (one hex-encoded UTF-8
 // string per line) and prints "method<TAB>input<TAB>pattern<TAB>result" lines. Strings are
 // printed hex-encoded, lists as "hex|hex|...|", booleans as 0/1, "not found" as -1, and an
 // exception as EXC. check_str.py computes the same with Python and compares.
-#include <pycpp.h>
+#include <pyish.h>
 
 #include <fstream>
 #include <iostream>
 #include <string>
 #include <vector>
 
-using pycpp::str;
+using pyish::str;
 
 namespace {
 
@@ -123,7 +123,7 @@ int main(int argc, char** argv) {
             emit("startswith", i, j, [&] { return flag(s.startswith(p)); });
             emit("startswith_from1", i, j, [&] { return flag(s.startswith(p, 1)); });
             emit("endswith", i, j, [&] { return flag(s.endswith(p)); });
-            if (!p.utf8().empty()) {  // an empty separator means "whitespace" in pycpp
+            if (!p.utf8().empty()) {  // an empty separator means "whitespace" in pyish
                 emit("split_sep", i, j, [&] { return list(s.split(p)); });
                 emit("split_sep_max1", i, j, [&] { return list(s.split(p, 1)); });
                 emit("rsplit_sep_max1", i, j, [&] { return list(s.rsplit(p, 1)); });

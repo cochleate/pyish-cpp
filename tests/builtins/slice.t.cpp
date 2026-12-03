@@ -1,7 +1,7 @@
-#include "pycpp.h"
+#include "pyish.h"
 #include <gtest/gtest.h>
 
-using namespace pycpp;
+using namespace pyish;
 
 TEST(SliceTest, ReprEqualityAndTruthiness) {
     auto value = slice(1, 5, 2);

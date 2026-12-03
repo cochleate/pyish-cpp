@@ -3,7 +3,7 @@ add_library(json SHARED
     third_party/yyjson/yyjson.c
 )
 
-target_link_libraries(json PUBLIC pycpp)
+target_link_libraries(json PUBLIC pyish)
 
 target_include_directories(json
     PUBLIC
@@ -13,7 +13,7 @@ target_include_directories(json
 )
 
 set_target_properties(json PROPERTIES
-    OUTPUT_NAME "pycpp-json"
+    OUTPUT_NAME "pyish-json"
 )
 
 install(TARGETS json
@@ -23,7 +23,7 @@ install(TARGETS json
 )
 
 install(FILES include/json.h
-    DESTINATION include/pycpp
+    DESTINATION include/pyish
 )
 
 add_subdirectory(tests)

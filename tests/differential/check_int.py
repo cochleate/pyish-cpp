@@ -1,4 +1,4 @@
-"""Compare pycpp::Int arithmetic with Python's int. Usage: check_int.py <int_harness>"""
+"""Compare pyish::Int arithmetic with Python's int. Usage: check_int.py <int_harness>"""
 import random
 import subprocess
 import sys

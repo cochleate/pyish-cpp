@@ -1,4 +1,4 @@
-"""Compare pycpp::str methods with Python's str. Usage: check_str.py <str_harness>
+"""Compare pyish::str methods with Python's str. Usage: check_str.py <str_harness>
 
 KNOWN_DIFFERENCES lists methods that still differ from Python, with the reason. The test
 fails on any other difference, and also when a listed method starts matching, so the list

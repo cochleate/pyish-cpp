@@ -1,7 +1,7 @@
-#include "pycpp.h"
+#include "pyish.h"
 #include <gtest/gtest.h>
 
-using namespace pycpp;
+using namespace pyish;
 
 TEST(RangeTest, ReprTruthinessAndLength) {
     Range simple(5);

@@ -30,7 +30,7 @@ def module_root_cmake(name: str) -> str:
     src/{name}.cpp
 )
 
-target_link_libraries({name} PUBLIC pycpp)
+target_link_libraries({name} PUBLIC pyish)
 
 target_include_directories({name}
     PUBLIC
@@ -38,7 +38,7 @@ target_include_directories({name}
 )
 
 set_target_properties({name} PROPERTIES
-    OUTPUT_NAME "pycpp-{name}"
+    OUTPUT_NAME "pyish-{name}"
 )
 
 install(TARGETS {name}
@@ -48,7 +48,7 @@ install(TARGETS {name}
 )
 
 install(FILES include/{name}.h
-    DESTINATION include/pycpp
+    DESTINATION include/pyish
 )
 
 add_subdirectory(tests)
@@ -57,7 +57,7 @@ add_subdirectory(benchmarks)
 
 
 def module_header(name: str) -> str:
-    guard = f"PYCPP_MODULE_{name.upper()}_H"
+    guard = f"PYISH_MODULE_{name.upper()}_H"
     return f"""#pragma once
 
 #ifndef {guard}
@@ -65,11 +65,11 @@ def module_header(name: str) -> str:
 
 #include <string>
 
-namespace pycpp::{name} {{
+namespace pyish::{name} {{
 
 std::string module_name();
 
-}} // namespace pycpp::{name}
+}} // namespace pyish::{name}
 
 #endif // {guard}
 """
@@ -78,13 +78,13 @@ std::string module_name();
 def module_source(name: str) -> str:
     return f"""#include "{name}.h"
 
-namespace pycpp::{name} {{
+namespace pyish::{name} {{
 
 std::string module_name() {{
     return "{name}";
 }}
 
-}} // namespace pycpp::{name}
+}} // namespace pyish::{name}
 """
 
 
@@ -108,7 +108,7 @@ def module_test(name: str) -> str:
 #include "{name}.h"
 
 TEST({name.capitalize()}ModuleTest, ReturnsModuleName) {{
-    EXPECT_EQ(pycpp::{name}::module_name(), "{name}");
+    EXPECT_EQ(pyish::{name}::module_name(), "{name}");
 }}
 """
 
@@ -130,7 +130,7 @@ def module_benchmark(name: str) -> str:
 #include "{name}.h"
 
 int main() {{
-    std::cout << pycpp::{name}::module_name() << '\\n';
+    std::cout << pyish::{name}::module_name() << '\\n';
     return 0;
 }}
 """
@@ -175,7 +175,7 @@ def create_module(repo_root: Path, name: str) -> int:
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
-        description="Create a new pycpp module skeleton under modules/."
+        description="Create a new pyish module skeleton under modules/."
     )
     parser.add_argument("module", help="module name to scaffold")
     args = parser.parse_args(argv)

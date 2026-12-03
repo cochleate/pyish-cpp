@@ -1,12 +1,12 @@
 #pragma once
 
-#ifndef PYCPP_MODULE_JSON_H
-#define PYCPP_MODULE_JSON_H
+#ifndef PYISH_MODULE_JSON_H
+#define PYISH_MODULE_JSON_H
 
-#include <pycpp.h>
+#include <pyish.h>
 #include <string>
 
-namespace pycpp::json {
+namespace pyish::json {
 
 class JSONError : public ValueError {
 public:
@@ -26,6 +26,6 @@ AnyObject loads(const char* text);
 
 str dumps(const AnyObject& value);
 
-} // namespace pycpp::json
+} // namespace pyish::json
 
-#endif // PYCPP_MODULE_JSON_H
+#endif // PYISH_MODULE_JSON_H

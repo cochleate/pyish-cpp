@@ -29,28 +29,28 @@ double mib_per_second(std::size_t bytes, int iterations, double total_ms) {
 } // namespace
 
 int main() {
-    using namespace pycpp;
+    using namespace pyish;
 
-    const AnyObject payload = pycpp::json::benchmark_support::make_payload();
-    const str encoded = pycpp::json::dumps(payload);
+    const AnyObject payload = pyish::json::benchmark_support::make_payload();
+    const str encoded = pyish::json::dumps(payload);
     const std::size_t bytes = encoded.utf8().size();
 
     const int dump_iterations = 50;
     const int load_iterations = 50;
 
     const double dump_ms = benchmark_ms([&]() {
-        volatile auto out = pycpp::json::dumps(payload);
+        volatile auto out = pyish::json::dumps(payload);
         (void)out;
     }, dump_iterations);
 
     const double load_ms = benchmark_ms([&]() {
-        volatile auto out = pycpp::json::loads(encoded);
+        volatile auto out = pyish::json::loads(encoded);
         (void)out;
     }, load_iterations);
 
-    const AnyObject decoded = pycpp::json::loads(encoded);
+    const AnyObject decoded = pyish::json::loads(encoded);
 
-    std::cout << "module: " << pycpp::json::module_name() << '\n';
+    std::cout << "module: " << pyish::json::module_name() << '\n';
     std::cout << "payload bytes: " << bytes << '\n';
     std::cout << "decoded type: " << decoded.type_name() << '\n';
     std::cout << std::fixed << std::setprecision(3);

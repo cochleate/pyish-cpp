@@ -1,8 +1,8 @@
 add_executable(object_tests object.t.cpp)
 
-# Link only pycpp and gtest — pycpp handles includes automatically
+# Link only pyish and gtest — pyish handles includes automatically
 target_link_libraries(object_tests PRIVATE
-    pycpp
+    pyish
     GTest::gtest_main
 )
 

@@ -33,7 +33,7 @@ def make_payload() -> dict:
         "ok": True,
         "records": records,
         "meta": {
-            "source": "pycpp-json-benchmark",
+            "source": "pyish-json-benchmark",
             "owner": "python-extension-bridge",
             "record_count": len(records),
         },

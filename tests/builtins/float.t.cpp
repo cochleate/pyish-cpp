@@ -1,9 +1,9 @@
-#include "pycpp/builtins/float.h"
+#include "pyish/builtins/float.h"
 #include <cmath>
 #include <gtest/gtest.h>
 #include <limits>
 
-using namespace pycpp;
+using namespace pyish;
 
 TEST(FloatTest, DefaultAndBasicFormatting) {
     EXPECT_EQ(Float().to_string(), "0.0");

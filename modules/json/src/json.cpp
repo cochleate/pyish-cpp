@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace pycpp::json {
+namespace pyish::json {
 
 namespace {
 
@@ -376,4 +376,4 @@ str dumps(const AnyObject& value) {
     return str(writer.take());
 }
 
-} // namespace pycpp::json
+} // namespace pyish::json

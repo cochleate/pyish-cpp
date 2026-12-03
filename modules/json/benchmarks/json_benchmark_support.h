@@ -4,7 +4,7 @@
 
 #include "json.h"
 
-namespace pycpp::json::benchmark_support {
+namespace pyish::json::benchmark_support {
 
 inline Dict make_record(int index) {
     List tags{
@@ -48,11 +48,11 @@ inline AnyObject make_payload() {
         {"ok", true},
         {"records", records},
         {"meta", Dict{
-            {"source", "pycpp-json-benchmark"},
+            {"source", "pyish-json-benchmark"},
             {"owner", "python-extension-bridge"},
             {"record_count", static_cast<int>(records.size())},
         }},
     });
 }
 
-} // namespace pycpp::json::benchmark_support
+} // namespace pyish::json::benchmark_support

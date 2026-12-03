@@ -1,7 +1,7 @@
 add_executable(collections_tests immutable_sequence.t.cpp mutable_sequence.t.cpp)
 
 target_link_libraries(collections_tests PRIVATE
-    pycpp
+    pyish
     GTest::gtest_main
 )
 

@@ -1,8 +1,8 @@
-# pycpp
+# pyish
 
-`pycpp` is a C++ library for giving C++ code a Pythonic semantic layer.
+`pyish` is a C++ library for giving C++ code a Pythonic semantic layer.
 
-The main motivation is practical: when writing C++ extensions for Python, it is often useful to move polymorphic data across the boundary without inventing a bespoke type system for every project. `pycpp` aims to make that kind of code feel more like Python while staying in C++.
+The main motivation is practical: when writing C++ extensions for Python, it is often useful to move polymorphic data across the boundary without inventing a bespoke type system for every project. `pyish` aims to make that kind of code feel more like Python while staying in C++.
 
 ## Why This Exists
 
@@ -18,7 +18,7 @@ In other words, the goal is not “reimplement all of Python.” The goal is to 
 
 ## Current Scope
 
-`pycpp` currently includes:
+`pyish` currently includes:
 
 - Core object protocol via `object<Derived>`
 - Python-style exception hierarchy
@@ -36,9 +36,9 @@ Some Python features are intentionally incomplete or still represented as `Unsup
 ## Example
 
 ```cpp
-#include <pycpp.h>
+#include <pyish.h>
 
-using namespace pycpp;
+using namespace pyish;
 
 int main() {
     Dict payload{
@@ -85,12 +85,12 @@ ctest --output-on-failure
 
 ## Project Layout
 
-- [include/pycpp.h](/Users/rick/git/cochleate/pycpp/include/pycpp.h): main public umbrella header
-- [include/pycpp/builtins](/Users/rick/git/cochleate/pycpp/include/pycpp/builtins): builtin-style types and helpers
-- [include/pycpp/collections/abc](/Users/rick/git/cochleate/pycpp/include/pycpp/collections/abc): sequence mixins
-- [modules](/Users/rick/git/cochleate/pycpp/modules): separately built extension-style modules
-- [tests](/Users/rick/git/cochleate/pycpp/tests): test suites
-- [scripts](/Users/rick/git/cochleate/pycpp/scripts): project utilities
+- [include/pyish.h](include/pyish.h): main public umbrella header
+- [include/pyish/builtins](include/pyish/builtins): builtin-style types and helpers
+- [include/pyish/collections/abc](include/pyish/collections/abc): sequence mixins
+- [modules](modules): separately built extension-style modules
+- [tests](tests): test suites
+- [scripts](scripts): project utilities
 
 ## Near-Term Direction
 

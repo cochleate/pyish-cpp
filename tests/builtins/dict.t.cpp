@@ -1,9 +1,9 @@
-#include "pycpp.h"
+#include "pyish.h"
 #include <gtest/gtest.h>
 #include <algorithm>
 #include <cstdint>
 
-using namespace pycpp;
+using namespace pyish;
 
 TEST(DictTest, EmptyAndBasicFormatting) {
     Dict empty;

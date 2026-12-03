@@ -2,12 +2,12 @@
 //   a+b a-b a*b a//b a%b a<b a==b same_hash
 // where // and % print "-" when b is zero, and same_hash checks that (a - b) + b, which is
 // computed through different digits than a, still hashes like a.
-#include <pycpp.h>
+#include <pyish.h>
 
 #include <iostream>
 #include <string>
 
-using pycpp::Int;
+using pyish::Int;
 
 int main() {
     std::string a_text;

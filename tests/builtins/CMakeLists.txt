@@ -1,12 +1,12 @@
 # Build test executable
 add_executable(builtins int.t.cpp float.t.cpp bool.t.cpp tuple.t.cpp list.t.cpp dict.t.cpp range.t.cpp slice.t.cpp set.t.cpp bytes.t.cpp object_key.t.cpp builtins.t.cpp)
 
-# Add include directory to pycpp library
+# Add include directory to pyish library
 target_include_directories(builtins PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
-target_link_libraries(builtins PRIVATE pycpp GTest::gtest_main)
+target_link_libraries(builtins PRIVATE pyish GTest::gtest_main)
 
 # Register with CTest
 add_test(NAME builtins COMMAND $<TARGET_FILE:builtins>)

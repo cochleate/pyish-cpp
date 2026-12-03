@@ -1,8 +1,8 @@
-#include "pycpp.h"
+#include "pyish.h"
 #include <gtest/gtest.h>
 #include <vector>
 
-using namespace pycpp;
+using namespace pyish;
 
 namespace {
 

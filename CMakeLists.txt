@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(pycpp C CXX)
+project(pyish C CXX)
 
 # Default to an optimized build; an unset build type compiles with no optimization.
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)

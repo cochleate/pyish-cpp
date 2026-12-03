@@ -1,7 +1,7 @@
-#include "pycpp.h"
+#include "pyish.h"
 #include <gtest/gtest.h>
 
-using namespace pycpp;
+using namespace pyish;
 
 TEST(BytesTest, ReprIndexSliceAndHash) {
     Bytes value{65, 10, 255};
@@ -38,8 +38,8 @@ TEST(ByteArrayTest, ReprMutationAndUnhashable) {
 
 TEST(BytesBuiltinTest, IterableConstruction) {
     List ints{65, 66, 67};
-    EXPECT_EQ(pycpp::bytes(ints).to_string(), "b'ABC'");
-    EXPECT_EQ(pycpp::bytearray(ints).to_string(), "bytearray(b'ABC')");
+    EXPECT_EQ(pyish::bytes(ints).to_string(), "b'ABC'");
+    EXPECT_EQ(pyish::bytearray(ints).to_string(), "bytearray(b'ABC')");
 }
 
 TEST(ByteArrayTest, SliceEdgeCasesMatchPython) {

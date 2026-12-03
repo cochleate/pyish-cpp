@@ -1,9 +1,9 @@
-#include "pycpp/builtins/int.h"
+#include "pyish/builtins/int.h"
 #include <gtest/gtest.h>
 #include <limits>
 #include <string>
 
-using namespace pycpp;
+using namespace pyish;
 
 // ——— Small Int Tests ———
 TEST(IntTest, SmallPositive) {
